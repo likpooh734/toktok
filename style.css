@@ -267,3 +267,31 @@ td.ok{color:#1f9a57;font-weight:700}td.no{color:#d2483a;font-weight:700}
 .block.miss{opacity:.35;animation:wob .4s}
 .unit small{font-size:16px;opacity:.85}
 @media (orientation:landscape) and (max-height:900px){.read-word{font-size:76px}.mini-pic{font-size:64px}.pic .emo{font-size:150px}.pic .emo.many{font-size:90px}}
+
+/* 듣고 단어 고르기, O X */
+.word-opts{display:grid;gap:14px;width:min(100%,560px);justify-self:center}
+.opt.word{aspect-ratio:auto;min-height:92px;font-size:44px;color:var(--ink);padding:8px 16px}
+.ox{display:grid;grid-template-columns:1fr 1fr;gap:18px;width:min(100%,560px);justify-self:center}
+.ox .opt{aspect-ratio:auto;min-height:150px;font-size:96px;line-height:1}
+.ox .o{color:#2f8fe0}.ox .x-btn{color:var(--coral)}
+.ox .good{color:#fff}
+.read-word.long{font-size:clamp(36px,6vw,52px);letter-spacing:0}
+@media (orientation:landscape) and (max-height:900px){.opt.word{min-height:78px;font-size:38px}.ox .opt{min-height:120px;font-size:80px}}
+
+.pic{position:relative}
+.new-tag{position:absolute;left:18px;top:14px;font-size:20px;background:#7b6cf6;color:#fff;border-radius:999px;padding:4px 14px}
+.mean{display:flex;gap:20px;align-items:center;justify-content:center}
+.mean .char{width:120px;flex:none}
+.mean-b{position:relative;background:var(--card);color:var(--ink);border-radius:24px;padding:16px 28px;font-size:34px;box-shadow:0 5px 0 var(--sky2)}
+.mean-b::before{content:"";position:absolute;left:-14px;top:50%;margin-top:-12px;border:12px solid transparent;border-right-color:var(--card);border-left:0}
+@media (orientation:landscape) and (max-height:900px){.mean .char{width:96px}}
+
+/* 배경 그림. 아이패드 사파리는 background-attachment:fixed가 불안정해 고정 요소에 깖 */
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:url(img/bg-day.svg) center bottom/cover no-repeat}
+@media (prefers-color-scheme:dark){body::before{background-image:url(img/bg-night.svg)}}
+.linkish{background:rgb(0 0 0/.18);border-radius:16px;justify-self:center;padding:6px 20px}
+.adult-link{background:rgb(0 0 0/.18);border-radius:14px;color:#fff;padding:8px 14px}
+/* 직접 그린 그림은 여백이 있어 이모지보다 조금 크게 */
+.pic .wimg{width:1.25em;height:1.25em;margin:-.1em 0}
+.opt .wimg{width:1.4em;height:1.4em;max-width:92%}
+.pic-tile .wimg,.mini-pic .wimg{width:1.3em;height:1.3em;margin:-.15em 0}

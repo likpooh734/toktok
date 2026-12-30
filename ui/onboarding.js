@@ -20,8 +20,8 @@ function choose(app, opts) {
 async function react(app, text) {
   const bub = $(app, '.bubble'); if (bub) bub.textContent = text;
   $$(app, '[data-opt]').forEach(b => b.disabled = true);
-  Tok.audio.ko(text);
-  await wait(1300);
+  await Promise.all([Tok.audio.ko(text), wait(1300)]);   // 말이 끝난 뒤에 넘어감
+  await wait(250);
 }
 
 // 레벨 찾기: 문제 5개, 한 번씩만
@@ -80,6 +80,7 @@ async function questions(app) {
       <button class="choice" data-opt="some">🔤 알파벳을 알아요</button>
       <button class="choice" data-opt="words">🐶 쉬운 단어도 알아요</button>
     </div>`);
+  Tok.audio.ko('영어를 얼마나 알아?');
   prof.knows = await choose(app);
   await react(app, PH().onboardReact['know_' + prof.knows]);
 
@@ -89,6 +90,7 @@ async function questions(app) {
       <button class="choice" data-opt="basic">🧱 기초부터 시작</button>
       <button class="choice" data-opt="test">🔍 내 레벨 찾기 <small>추천</small></button>
     </div>`);
+  Tok.audio.ko('어디서부터 시작할까?');
   prof.start = await choose(app);
   await react(app, PH().onboardReact['start_' + prof.start]);
   if (prof.start === 'test') {
@@ -125,7 +127,7 @@ async function questions(app) {
   shell(app, 3, `<div class="talk">${Tok.ui.character({ stage: 1, mood: 'cheer', outfit: st.character.wearing, anim: 'bounce' })}<div class="bubble">${esc(hi)}</div></div>
     <p class="onb-note">레슨을 끝내면 ${esc(D.nm(st.character.name))}에게 먹이를 줄 수 있어요. 먹이를 먹으면 쑥쑥 자라요.</p>
     <button class="big" data-opt="go">다음</button>`);
-  Tok.audio.ko(hi);
+  Tok.audio.ko('우와, 마음에 쏙 들어! 이름 지어 줘서 고마워!');
   await choose(app);
 }
 

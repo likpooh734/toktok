@@ -15,12 +15,13 @@ add('Good job!', 'good'); add('Great!', 'great');
 units.forEach(u => { u.words.forEach(w => add(w.en, slug(w.en))); u.lessons.forEach(l => l.trace && add(l.trace, 'letter-' + l.trace.toLowerCase())); });
 C.placement.forEach(p => { const t = p.sentence || p.word || p.answer.en; add(t, slug(t)); });
 [...P.praiseEn, ...P.softEn, ...Object.values(P.doneEn), ...[3, 7, 14].map(n => n + ' days in a row!')].forEach(t => add(t, 'say-' + slug(t)));
+Object.entries(C.koClips).forEach(([t, f]) => add(t, f));
 fs.mkdirSync('audio/slow', { recursive: true });
 const have = {}, missing = [];
 for (const [t, f] of Object.entries(want)) {
   if (!fs.existsSync('audio/' + f)) { missing.push(f); continue; }
   have[t] = f;
-  if (!/^(say-|good|great)/.test(f)) execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', 'audio/' + f, '-af', 'atempo=0.72', '-b:a', '64k', 'audio/slow/' + f]);
+  if (!/^(say-|good\.|great\.|ko-)/.test(f)) execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', 'audio/' + f, '-af', 'atempo=0.72', '-b:a', '64k', 'audio/slow/' + f]);
 }
 fs.writeFileSync('audio/list.js', '// tools/make-audio.js가 만든 파일. 글자(소문자) → audio/ 안의 파일\nTok.content.sounds = ' + JSON.stringify(have, null, 1) + ';\n');
 if (process.argv[2]) fs.writeFileSync(process.argv[2], JSON.stringify(Object.entries(want).filter(([, f]) => missing.includes(f)).map(([text, file]) => ({ file, text: orig[text] })), null, 1)); // 없는 소리 목록 저장

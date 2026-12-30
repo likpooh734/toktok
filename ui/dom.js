@@ -60,7 +60,8 @@ function nm(name) {
 
 // 단어 그림: img(그림 파일)가 있으면 그 파일, 없으면 pic(이모지)
 function pic(w) {
-  if (w && w.img) return `<img class="wimg" src="${esc(w.img)}" alt="${esc(w.ko || w.en)}" draggable="false">`;
+  const src = w && (w.img || Tok.content.artUrl(w.pic));
+  if (src) return `<img class="wimg" src="${esc(src)}" alt="${esc(w.ko || w.en)}" draggable="false">`;
   return esc(w?.pic || '❓');
 }
 

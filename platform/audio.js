@@ -182,7 +182,12 @@ Tok.audio = {
     return '';
   },
   en: sayEn,
-  ko: text => { speakNo++; hushClip(); return say(text, 'ko', 1.0); },
+  ko: async text => {
+    const no = ++speakNo, file = soundFor(text);
+    if (file && await playClip(file, no)) return;
+    if (no !== speakNo) return;
+    hushClip(); return say(text, 'ko', 1.0);
+  },
   stop: () => { speakNo++; hushClip(); try { window.speechSynthesis?.cancel(); if (recPlaying) player.pause(); } catch {} },
   preload,
   play: playUrl,

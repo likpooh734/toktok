@@ -44,8 +44,7 @@ Tok.ui.done = async function (app, plan, run) {
     await wait(50); stageEl.classList.add('go');
     await wait(900);
     stageEl.querySelector('svg').outerHTML = Tok.ui.character({ stage: stageBefore, outfit: ch.wearing, mood: 'eat', anim: 'munch' });
-    D.cheer('good', '냠냠!', Tok.content.phrases.doneEn.yummy);
-    await wait(1300);
+    await Promise.all([D.cheer('good', '냠냠!', Tok.content.phrases.doneEn.yummy), wait(1300)]);
     if (out.grew) {
       stageEl.querySelector('svg').outerHTML = Tok.ui.character({ stage: after, outfit: ch.wearing, mood: 'cheer', anim: 'grow' });
       $(app, '[data-el=t]').textContent = '쑥 자랐어!';

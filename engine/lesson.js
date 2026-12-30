@@ -47,69 +47,79 @@ const L = {
     const pool = learned.length >= 3 ? learned : unit.words.map(w => w.id);
     const opts = ans => shuffle([ans, ...shuffle(pool.filter(id => id !== ans), rnd).slice(0, 2)], rnd);
     const say = id => ({ type: 'say', wordId: id, isNew: lesson.new.includes(id) });
-    const pick = id => ({ type: 'pick', wordId: id, opts: opts(id) });
     const N = lesson.new, R = shuffle(lesson.review.slice(), rnd);
-    let steps;
-    if (L.builders[unit.kind]) {
-      steps = L.builders[unit.kind]({ N, R, lesson, unit, pool, say, pick, rnd });
-    } else if (N.length >= 4) {
-      const [a, b, c, d] = N;
-      steps = [say(a), say(b), pick(rnd() < .5 ? a : b), say(c), pick(c), say(d), pick(b), { type: 'match', wordIds: shuffle([a, b, c, d], rnd) }];
-      if (lesson.trace) steps.push({ type: 'trace', letter: lesson.trace });
-      steps.push(pick(d));
-      R.slice(0, 2).forEach((r, i) => steps.push(i === 0 ? say(r) : pick(r)));
-      if (R.length < 2) steps.push(pick(pick1([a, c], rnd)));
-    } else {
-      // 새 단어가 4개보다 적은 레슨(복습 포함): 새 단어를 먼저 말하고, 나머지는 돌아가며 출제
-      const r = shuffle(N.slice(), rnd).concat(R.filter(id => !N.includes(id)));
-      const at = k => r[k % r.length];
-      steps = [say(at(0)), say(at(1)), pick(at(0)), say(at(2)), pick(at(1))];
-      if (r.length >= 3) steps.push({ type: 'match', wordIds: r.slice(0, 4) });
-      if (lesson.trace) steps.push({ type: 'trace', letter: lesson.trace });
-      steps.push(pick(at(2)), say(at(3)), pick(at(3)), pick(at(4)));
-    }
+    // 단원 종류(kind)마다 낼 수 있는 문제들. 새로 할 때마다 종류·순서·단어를 섞음
+    const T = L.types({ unit, lesson, opts, rnd });
+    const kinds = { phonics: ['letter', 'letter', 'pick', 'word', 'mean', 'ox'], read: ['read', 'spell', 'spell', 'word', 'mean', 'ox', 'pick'], sentence: ['build', 'build', 'fill', 'pick', 'read', 'mean', 'ox'] }[unit.kind]
+      || ['pick', 'pick', 'word', 'mean', 'ox', 'read', 'letter'];
+    // 이 단어로 낼 수 있는 문제 중, 바로 앞 문제와 다르고 이번 레슨에 가장 적게 나온 종류를 고름
+    const kindOf = k => ({ spell: 'build', mean: 'word' }[k] || k);
+    const used = {}; let prev = '';
+    const ask = id => {
+      const can = shuffle(kinds.slice(), rnd).map(k => ({ k, make: T[k] })).filter(x => kindOf(x.k) !== prev && T.ok(x.k, id));
+      const share = k => (used[k] || 0) / kinds.filter(x => x === k).length;
+      can.sort((x, y) => share(x.k) - share(y.k));
+      const c = can[0] || { k: 'pick', make: T.pick };
+      used[c.k] = (used[c.k] || 0) + 1; prev = kindOf(c.k);
+      return c.make(id);
+    };
+    const news = shuffle(N.slice(), rnd);
+    const olds = R.filter(id => !N.includes(id));
+    while (news.length < 4 && olds.length) news.push(olds.shift());
+    const [a, b, c, d] = news;
+    const match = { type: 'match', wordIds: shuffle([a, b, c, d], rnd), letters: unit.kind === 'phonics' };
+    // 말한 단어를 바로 묻지 않고 한 단어 건너서 물음
+    const steps = [say(a), say(b), ask(a), say(c), ask(b), say(d), ask(c)];
+    const tail = [match, ask(d)];
+    if (lesson.trace) tail.push({ type: 'trace', letter: lesson.trace });
+    if (rnd() < .5) tail.reverse();
+    steps.push(...tail);
+    // 복습: 앞 레슨 단어가 있으면 그것으로, 없으면 이번 단어로
+    const back = [...olds, ...shuffle(news.slice(), rnd)];
+    prev = steps.at(-1).type;
+    steps.push(ask(back[0]));
+    if (olds.length > 1) steps.push(say(olds[1]));
+    steps.push(ask(back[1]));
     return { lessonId, level, unitId: unit.id, title: lesson.title, unitTitle: unit.title, steps };
   },
 
-  // 레벨 2·3 단원 종류(kind)별 문제 순서. 모두 11~12개
-  builders: {
-    // 글자 소리: 단어를 말하고, 그 단어의 처음 소리 글자를 고름
-    phonics({ N, R, lesson, unit, say, pick, rnd }) {
-      const r = [...N, ...R.filter(id => !N.includes(id))];
-      const [a, b, c, d] = r;
-      const all = unit.words.map(w => w.letter);
-      const letter = id => {
-        const w = L.word(id);
+  // 문제 만드는 함수들. ok(종류, 단어) = 그 단어로 낼 수 있는지
+  types({ unit, lesson, opts, rnd }) {
+    const W = L.word;
+    const firstLetter = w => w.letter || w.en[0].toUpperCase();
+    const letterPool = unit.kind === 'phonics' ? unit.words.map(w => w.letter) : 'ABCDEFGHJKLMNPRSTW'.split('');
+    const T = {
+      ok(k, id) {
+        const w = W(id);
+        if (k === 'letter') return unit.kind === 'phonics' || !/^(o|e|i|u|a|wh|sh|ch|th|kn|g[ei])/.test(w.en);   // 소리와 글자가 헷갈리는 말은 빼기
+        if (k === 'build') return (w.tokens || []).length > 1;
+        if (k === 'fill') return !!w.blank;
+        return true;
+      },
+      pick: id => ({ type: 'pick', wordId: id, opts: opts(id) }),
+      read: id => ({ type: 'read', wordId: id, opts: opts(id) }),
+      word: id => ({ type: 'word', wordId: id, opts: opts(id) }),
+      mean: id => ({ type: 'word', mean: true, wordId: id, opts: opts(id) }),   // 한국어 뜻을 보고 영어 단어 고르기
+      ox: id => ({ type: 'ox', wordId: id, shownId: rnd() < .5 ? id : opts(id).find(x => x !== id) }),
+      letter(id) {
+        const w = W(id), l = firstLetter(w);
         // 소리가 비슷한 글자(B와 V 등)는 보기에 같이 넣지 않음
-        const alike = Tok.content.alikeSounds.filter(g => g.includes(w.letter)).flat();
-        const others = shuffle(all.filter(l => l !== w.letter && !alike.includes(l)), rnd).slice(0, 2);
-        return { type: 'letter', wordId: id, word: w.en, pic: w.pic, img: w.img, answer: w.letter, end: !!w.end, opts: shuffle([w.letter, ...others], rnd) };
-      };
-      return [say(a), letter(a), say(b), letter(b), say(c), letter(c), pick(b), say(d), letter(d),
-        { type: 'match', wordIds: shuffle([a, b, c, d], rnd), letters: true }, { type: 'trace', letter: lesson.trace }, r[4] ? letter(r[4]) : pick(a)];
-    },
-    // 짧은 단어 읽기: 글자를 보고 그림 고르기, 소리를 듣고 글자 블록 맞추기
-    read({ N, R, unit, say, pick, rnd }) {
-      const [a, b, c, d] = N;
-      const read = id => ({ ...pick(id), type: 'read' });
-      const spell = id => {
-        const w = L.word(id), tokens = w.en.split('');
+        const alike = Tok.content.alikeSounds.filter(g => g.includes(l)).flat();
+        const others = shuffle(letterPool.filter(x => x !== l && !alike.includes(x)), rnd).slice(0, 2);
+        return { type: 'letter', wordId: id, word: w.en, pic: w.pic, img: w.img, answer: l, end: !!w.end, opts: shuffle([l, ...others], rnd) };
+      },
+      spell(id) {
+        const w = W(id), tokens = w.en.split('');
         const extra = shuffle('abdeghilmnopstu'.split('').filter(x => !tokens.includes(x)), rnd).slice(0, 1);
-        return { type: 'build', wordId: id, sample: { sentence: w.en, ko: w.ko, pic: w.pic, tokens, extra, spell: true } };
-      };
-      return [say(a), read(a), say(b), read(b), spell(a), say(c), read(c), say(d), spell(c), { type: 'match', wordIds: shuffle([a, b, c, d], rnd) }, spell(d), read(R[0] || b)];
-    },
-    // 생활 문장: 따라 말하기, 블록으로 만들기, 빈칸 고르기
-    sentence({ N, R, unit, say, pick, rnd }) {
-      const [a, b, c, d] = N;
-      const build = id => { const w = L.word(id); return w.tokens.length < 2 ? pick(id) : { type: 'build', wordId: id, sample: { sentence: w.en, ko: w.ko, pic: w.pic, tokens: w.tokens, extra: w.extra } }; };
-      const fill = id => {
-        const w = L.word(id); if (!w.blank) return pick(id);
-        const last = x => L.word(x).tokens.at(-1);
-        return { type: 'fill', wordId: id, answer: last(id), opts: shuffle([last(id), ...shuffle(N.filter(x => x !== id), rnd).slice(0, 2).map(last)], rnd) };
-      };
-      return [say(a), pick(a), say(b), build(b), say(c), fill(c), say(d), build(d), { type: 'match', wordIds: shuffle([a, b, c, d], rnd) }, fill(a), R[0] ? say(R[0]) : pick(c)];
-    }
+        return { type: 'build', wordId: id, sample: { sentence: w.en, ko: w.ko, pic: w.pic, img: w.img, tokens, extra, spell: true } };
+      },
+      build(id) { const w = W(id); return { type: 'build', wordId: id, sample: { sentence: w.en, ko: w.ko, pic: w.pic, img: w.img, tokens: w.tokens, extra: w.extra } }; },
+      fill(id) {
+        const last = x => W(x).tokens.at(-1), group = unit.lessons.find(l => l.new.includes(id)).new;
+        return { type: 'fill', wordId: id, answer: last(id), opts: shuffle([last(id), ...shuffle(group.filter(x => x !== id), rnd).slice(0, 2).map(last)], rnd) };
+      }
+    };
+    return T;
   },
 
   // ---------- 너그러운 말하기 채점 ----------

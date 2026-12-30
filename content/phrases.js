@@ -22,6 +22,9 @@ Tok.content.phrases = {
   buildPrompt: '들은 문장을 블록으로 만들어 봐!',
   letterPrompt: '처음 소리는 어떤 글자일까?',
   letterEndPrompt: '끝 소리는 어떤 글자일까?',
+  meanPrompt: '영어로 어떤 말일까?',
+  wordPrompt: '소리를 듣고 단어를 골라 봐!',
+  oxPrompt: '그림과 소리가 같으면 O, 다르면 X!',
   readPrompt: '읽어 보고 그림을 골라 봐!',
   spellPrompt: '소리에 맞게 글자를 놓아 봐!',
   fillPrompt: '빈칸에 들어갈 말은 무엇일까?',
@@ -47,6 +50,25 @@ Tok.content.phrases = {
     start_basic: '좋아, 기초부터 시작!',
     start_test: '어디까지 아는지 알아볼까?'
   }
+};
+
+// 첫 실행 안내 음성(한국어). 화면 글자 → 읽을 말과 소리 파일. 파일이 없으면 기기 목소리로 읽음
+// 이름처럼 바뀌는 말은 소리에 넣지 않음
+Tok.content.koClips = {
+  '안녕! 나는 너랑 영어 놀이를 할 아기 여우야!': 'ko-hello',
+  '질문 3개만 할게요!': 'ko-three',
+  '영어를 얼마나 알아?': 'ko-q-know',
+  '좋아, 처음부터 천천히 하자!': 'ko-know-none',
+  '오, 알파벳을 아는구나!': 'ko-know-some',
+  '단어도 알아? 멋진걸!': 'ko-know-words',
+  '어디서부터 시작할까?': 'ko-q-start',
+  '좋아, 기초부터 시작!': 'ko-start-basic',
+  '어디까지 아는지 알아볼까?': 'ko-start-test',
+  '레벨 1부터 하면 딱 좋겠어!': 'ko-level1',
+  '레벨 2부터 하면 딱 좋겠어!': 'ko-level2',
+  '레벨 3부터 하면 딱 좋겠어!': 'ko-level3',
+  '내 이름을 지어 줄래?': 'ko-q-name',
+  '우와, 마음에 쏙 들어! 이름 지어 줘서 고마워!': 'ko-thanks-name'
 };
 
 // 레벨 찾기 문제 5개 (쉬운 것 → 어려운 것). level은 그 문제가 재는 레벨.

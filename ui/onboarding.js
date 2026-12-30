@@ -48,6 +48,15 @@ async function placement(app) {
 }
 
 Tok.ui.onboarding = async function (app) {
+  const st = Tok.state, prof = st.profile;
+  // 마이크를 허용하면 화면이 새로 열릴 수 있어서, 이름까지 지었으면 마이크 단계부터 이어 감
+  if (!st.character.name) await questions(app);
+  await micStep(app);
+  prof.onboarded = true;
+  Tok.save();
+};
+
+async function questions(app) {
   const st = Tok.state, prof = st.profile, cfg = Tok.config;
   // 0. 인사
   shell(app, 0, `${charLine(0, '쿨쿨… 누가 왔나?', 'sleep', '')}
@@ -110,16 +119,19 @@ Tok.ui.onboarding = async function (app) {
   st.character.name = nm.value.trim().slice(0, cfg.character.nameMaxLength);
   const start = cfg.character.outfits.filter(o => o.unlock.type === 'start').map(o => o.id);
   st.character.outfits = start; st.character.wearing = start[0] || null;
+  st.character.hatched = true;   // 이름을 지으면 깨어난 아기 모습(1단계)으로 시작
+  Tok.save();
   const hi = `나는 이제 ${D.nm(st.character.name)}야! 고마워!`;
   shell(app, 3, `<div class="talk">${Tok.ui.character({ stage: 1, mood: 'cheer', outfit: st.character.wearing, anim: 'bounce' })}<div class="bubble">${esc(hi)}</div></div>
     <p class="onb-note">레슨을 끝내면 ${esc(D.nm(st.character.name))}에게 먹이를 줄 수 있어요. 먹이를 먹으면 쑥쑥 자라요.</p>
     <button class="big" data-opt="go">다음</button>`);
   Tok.audio.ko(hi);
   await choose(app);
-  // 이름을 지으면 깨어난 아기 모습(1단계)으로 시작
-  st.character.hatched = true;
+}
 
-  // 4. 마이크 준비 (음성 인식이 있는 기기만)
+// 4. 마이크 준비 (음성 인식이 있는 기기만)
+async function micStep(app) {
+  const prof = Tok.state.profile;
   if (Tok.audio.hasRecognition) {
     shell(app, 0, `${charLine(1, '말하기 놀이를 하려면 마이크가 필요해요.', 'idle', '')}
       <p class="onb-note">어른이 눌러 주세요. 허용 창이 뜨면 「허용」을 눌러 주세요. 허용하면 화면이 한 번 새로 열릴 수 있어요.</p>
@@ -136,9 +148,7 @@ Tok.ui.onboarding = async function (app) {
       };
     });
   }
-  prof.onboarded = true;
-  Tok.save();
-};
+}
 
 // 마이크·음성 인식 시험: "hello" 라고 말하기
 Tok.ui.micCheck = async function (note) {

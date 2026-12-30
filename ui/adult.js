@@ -81,7 +81,7 @@ Tok.ui.adult = function (app) {
     <div class="row"><label>캐릭터 이름 <input data-el="name" maxlength="${cfg.character.nameMaxLength}" value="${esc(st.character.name)}"></label><button class="ghost" data-act="rename">바꾸기</button></div>
 
     <h3>문제 유형 미리보기 <small class="muted">(기록·먹이 없음)</small></h3>
-    <div class="row">${[['say', '따라 말하기'], ['pick', '그림 고르기'], ['match', '짝 맞추기'], ['trace', '따라 쓰기'], ['build', '문장 만들기(레벨 3 틀)'], ['letter', '첫 글자(레벨 2 틀)']].map(([t, n]) => `<button class="ghost" data-prev="${t}">${n}</button>`).join('')}</div>
+    <div class="row">${[['say', '따라 말하기'], ['pick', '그림 고르기'], ['match', '짝 맞추기'], ['trace', '따라 쓰기'], ['build', '문장 만들기(레벨 3)'], ['letter', '첫 글자(레벨 2)']].map(([t, n]) => `<button class="ghost" data-prev="${t}">${n}</button>`).join('')}</div>
 
     <h3>음성 인식 기록 <small class="muted">말하기 ${says.length}번 · 정답 처리 ${pct(says.filter(l => l.ok).length, says.length)} · 첫 시도 정답 ${pct(says.filter(l => l.ok && l.attempt === 1).length, says.filter(l => l.attempt === 1).length)}</small></h3>
     <div class="scroll short"><table><thead><tr><th>시간</th><th>단어</th><th>회</th><th>들린 말</th><th>판정</th><th>오류</th></tr></thead><tbody>

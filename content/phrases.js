@@ -21,6 +21,11 @@ Tok.content.phrases = {
   tracePrompt: l => `손가락으로 ${l} 를 따라 써 봐!`,
   buildPrompt: '들은 문장을 블록으로 만들어 봐!',
   letterPrompt: '처음 소리는 어떤 글자일까?',
+  letterEndPrompt: '끝 소리는 어떤 글자일까?',
+  readPrompt: '읽어 보고 그림을 골라 봐!',
+  spellPrompt: '소리에 맞게 글자를 놓아 봐!',
+  fillPrompt: '빈칸에 들어갈 말은 무엇일까?',
+  matchLetterPrompt: '그림과 처음 소리 글자를 맞춰 봐!',
   cantSpeak: '지금 말할 수 없어요',
   moveOn: '괜찮아, 다음으로 가자!',
   // 캐릭터 한마디
@@ -55,7 +60,10 @@ Tok.content.placement = [
   { level: 3, type: 'build', sentence: 'I like cats', ko: '나는 고양이를 좋아해', tokens: ['I', 'like', 'cats'], extra: ['dog'] }
 ];
 
-// 레벨 3 문장 만들기 틀 (레벨 3 내용은 나중에 채움). 어른 화면 「문제 유형 미리보기」에서 시험할 수 있습니다.
+// 소리가 비슷해서 보기에 같이 내지 않는 글자들
+Tok.content.alikeSounds = [['B', 'V'], ['C', 'K', 'Q', 'G', 'X'], ['F', 'P', 'V'], ['J', 'Z', 'G'], ['L', 'R'], ['A', 'E', 'I'], ['O', 'U', 'A'], ['I', 'Y'], ['S', 'C', 'Z', 'X'], ['U', 'W', 'Y'], ['T', 'D'], ['M', 'N']];
+
+// 문장 만들기 보기. 어른 화면 「문제 유형 미리보기」에서 시험할 수 있습니다.
 Tok.content.buildSamples = [
   { sentence: 'I like dogs', ko: '나는 강아지를 좋아해', tokens: ['I', 'like', 'dogs'], extra: ['cat'] },
   { sentence: 'Hello, I am a fox', ko: '안녕, 나는 여우야', tokens: ['Hello,', 'I', 'am', 'a', 'fox'], extra: ['cat'] }

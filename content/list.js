@@ -8,7 +8,15 @@ Tok.content.files = [
   'level1/unit2-colors.js',
   'level1/unit3-numbers.js',
   'level1/unit4-family.js',
-  'level1/unit5-food.js'
+  'level1/unit5-food.js',
+  'level2/unit1-sounds.js',
+  'level2/unit2-sounds.js',
+  'level2/unit3-read.js',
+  'level3/unit1-hello.js',
+  'level3/unit2-like.js',
+  'level3/unit3-feel.js',
+  'level3/unit4-see.js',
+  'level3/unit5-can.js'
 ];
 
 Tok.content.levelTitles = { 1: '레벨 1 · 쉬운 단어', 2: '레벨 2 · 단어와 글자 소리', 3: '레벨 3 · 생활 문장' };

@@ -9,8 +9,8 @@ const run = f => vm.runInContext(fs.readFileSync(f, 'utf8'), c);
 c.Tok.content.files.forEach(f => run('content/' + f));
 const C = c.Tok.content, P = C.phrases, units = Object.values(C.levels).flatMap(l => l.units);
 const slug = t => t.toLowerCase().replace(/'/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-const want = {};
-const add = (text, file) => { want[text.toLowerCase()] ??= file + '.mp3'; };
+const want = {}, orig = {};
+const add = (text, file) => { orig[text.toLowerCase()] ??= text; want[text.toLowerCase()] ??= file + '.mp3'; };
 add('Good job!', 'good'); add('Great!', 'great');
 units.forEach(u => { u.words.forEach(w => add(w.en, slug(w.en))); u.lessons.forEach(l => l.trace && add(l.trace, 'letter-' + l.trace.toLowerCase())); });
 C.placement.forEach(p => { const t = p.sentence || p.word || p.answer.en; add(t, slug(t)); });
@@ -23,4 +23,5 @@ for (const [t, f] of Object.entries(want)) {
   if (!/^(say-|good|great)/.test(f)) execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', 'audio/' + f, '-af', 'atempo=0.72', '-b:a', '64k', 'audio/slow/' + f]);
 }
 fs.writeFileSync('audio/list.js', '// tools/make-audio.js가 만든 파일. 글자(소문자) → audio/ 안의 파일\nTok.content.sounds = ' + JSON.stringify(have, null, 1) + ';\n');
+if (process.argv[2]) fs.writeFileSync(process.argv[2], JSON.stringify(Object.entries(want).filter(([, f]) => missing.includes(f)).map(([text, file]) => ({ file, text: orig[text] })), null, 1)); // 없는 소리 목록 저장
 console.log(`있음 ${Object.keys(have).length}, 없음 ${missing.length}`, missing.join(' '));

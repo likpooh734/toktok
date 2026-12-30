@@ -36,7 +36,7 @@ Tok.ui.home = function (app) {
       <div class="char-sub">🍎 ${ch.food}개 먹음${toNext != null ? ` · 다음 성장까지 ${toNext}개` : ' · 다 자랐어요!'}</div>
     </div>
     ${unit ? `<div class="unit">
-      <div class="unit-t">${unit.icon || ''} ${esc(unit.title)}</div>
+      <small>레벨 ${found.level}</small><div class="unit-t">${unit.icon || ''} ${esc(unit.title)}</div>
       <div class="dots">${unit.lessons.map(l => `<i class="${st.lessons[l.id]?.count ? 'done' : ''} ${l.id === nextId ? 'now' : ''}" title="${esc(l.title)}"></i>`).join('')}</div>
     </div>` : ''}
     <div class="stack-btn">

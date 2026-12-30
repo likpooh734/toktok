@@ -220,5 +220,19 @@ Tok.content.sounds = {
  "your fire is on!": "say-your-fire-is-on.mp3",
  "3 days in a row!": "say-3-days-in-a-row.mp3",
  "7 days in a row!": "say-7-days-in-a-row.mp3",
- "14 days in a row!": "say-14-days-in-a-row.mp3"
+ "14 days in a row!": "say-14-days-in-a-row.mp3",
+ "안녕! 나는 너랑 영어 놀이를 할 아기 여우야!": "ko-hello.mp3",
+ "질문 3개만 할게요!": "ko-three.mp3",
+ "영어를 얼마나 알아?": "ko-q-know.mp3",
+ "좋아, 처음부터 천천히 하자!": "ko-know-none.mp3",
+ "오, 알파벳을 아는구나!": "ko-know-some.mp3",
+ "단어도 알아? 멋진걸!": "ko-know-words.mp3",
+ "어디서부터 시작할까?": "ko-q-start.mp3",
+ "좋아, 기초부터 시작!": "ko-start-basic.mp3",
+ "어디까지 아는지 알아볼까?": "ko-start-test.mp3",
+ "레벨 1부터 하면 딱 좋겠어!": "ko-level1.mp3",
+ "레벨 2부터 하면 딱 좋겠어!": "ko-level2.mp3",
+ "레벨 3부터 하면 딱 좋겠어!": "ko-level3.mp3",
+ "내 이름을 지어 줄래?": "ko-q-name.mp3",
+ "우와, 마음에 쏙 들어! 이름 지어 줘서 고마워!": "ko-thanks-name.mp3"
 };

@@ -143,6 +143,7 @@ async function micStep(app) {
       $(app, '[data-act=skip]').onclick = r;
       $(app, '[data-act=mic]').onclick = async e => {
         Tok.audio.unlock();
+        Tok.audio.stop();   // 안내 목소리가 남아 있으면 마이크가 그 소리를 듣게 됨
         e.target.disabled = true;
         const ok2 = await Tok.ui.micCheck($(app, '[data-el=note]'));
         e.target.disabled = false;

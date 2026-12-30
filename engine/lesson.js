@@ -24,6 +24,15 @@ const L = {
     return null;
   },
 
+  // 이 단어가 나오는 레슨 id들
+  lessonsOf(id) {
+    const out = [];
+    for (const lv of Object.values(C().levels)) for (const u of lv.units) for (const l of u.lessons) if (l.new.includes(id) || l.review.includes(id)) out.push(l.id);
+    return out;
+  },
+  // 다음 레슨에 다시 낼 단어
+  due(state) { return Tok.engine.progress.dueWords(state, Tok.config, L.lessonsOf); },
+
   // 다음에 할 레슨: 아직 안 한 첫 레슨 → 다 했으면 정답률 낮고 오래된 레슨 복습
   nextLesson(state) {
     const lv = Math.min(state.profile.level, L.maxLevel());
@@ -38,7 +47,8 @@ const L = {
   },
 
   // 문제 순서 만들기. 문제 10~12개, 약 4분.
-  build(lessonId, rnd = Math.random) {
+  // state를 주면 틀렸거나 오래 안 본 단어를 복습 자리에 넣음(다른 단원·레벨의 단어도 됨)
+  build(lessonId, rnd = Math.random, state = null) {
     const found = L.findLesson(lessonId); if (!found) return null;
     const { lesson, unit, level } = found;
     const idx = unit.lessons.indexOf(lesson);
@@ -47,15 +57,28 @@ const L = {
     const pool = learned.length >= 3 ? learned : unit.words.map(w => w.id);
     const opts = ans => shuffle([ans, ...shuffle(pool.filter(id => id !== ans), rnd).slice(0, 2)], rnd);
     const say = id => ({ type: 'say', wordId: id, isNew: lesson.new.includes(id) });
-    const N = lesson.new, R = shuffle(lesson.review.slice(), rnd);
+    const N = lesson.new, due = state ? L.due(state) : [];
+    const rank = id => { const i = due.findIndex(d => d.id === id); return i < 0 ? 1e9 : i; };
+    const R = shuffle(lesson.review.slice(), rnd).sort((x, y) => rank(x) - rank(y));   // 복습 단어도 급한 것 먼저
     // 단원 종류(kind)마다 낼 수 있는 문제들. 새로 할 때마다 종류·순서·단어를 섞음
     const T = L.types({ unit, lesson, opts, rnd });
-    const kinds = { phonics: ['letter', 'letter', 'pick', 'word', 'mean', 'ox'], read: ['read', 'spell', 'spell', 'word', 'mean', 'ox', 'pick'], sentence: ['build', 'build', 'fill', 'pick', 'read', 'mean', 'ox'] }[unit.kind]
-      || ['pick', 'pick', 'word', 'mean', 'ox', 'read', 'letter'];
+    const KINDS = { phonics: ['letter', 'letter', 'pick', 'word', 'mean', 'ox'], read: ['read', 'spell', 'spell', 'word', 'mean', 'ox', 'pick'], sentence: ['build', 'build', 'fill', 'pick', 'read', 'mean', 'ox'] };
+    const kindsFor = u => KINDS[u.kind] || ['pick', 'pick', 'word', 'mean', 'ox', 'read', 'letter'];
+    const here = { T, kinds: kindsFor(unit) };
+    // 다른 단원의 단어는 그 단원의 문제 종류와 보기로 냄
+    const placeOf = id => {
+      if (unit.words.some(w => w.id === id)) return here;
+      const f = L.findLesson(L.lessonsOf(id)[0]), u = f.unit;
+      const seen = Array.from(new Set(u.lessons.slice(0, u.lessons.indexOf(f.lesson) + 1).flatMap(l => [...l.new, ...l.review])));
+      const from = seen.length >= 3 ? seen : u.words.map(w => w.id);
+      const o = ans => shuffle([ans, ...shuffle(from.filter(x => x !== ans), rnd).slice(0, 2)], rnd);
+      return { T: L.types({ unit: u, lesson: f.lesson, opts: o, rnd }), kinds: kindsFor(u) };
+    };
     // 이 단어로 낼 수 있는 문제 중, 바로 앞 문제와 다르고 이번 레슨에 가장 적게 나온 종류를 고름
     const kindOf = k => ({ spell: 'build', mean: 'word' }[k] || k);
     const used = {}; let prev = '';
     const ask = id => {
+      const { T, kinds } = placeOf(id);
       const can = shuffle(kinds.slice(), rnd).map(k => ({ k, make: T[k] })).filter(x => kindOf(x.k) !== prev && T.ok(x.k, id));
       const share = k => (used[k] || 0) / kinds.filter(x => x === k).length;
       can.sort((x, y) => share(x.k) - share(y.k));
@@ -74,13 +97,18 @@ const L = {
     if (lesson.trace) tail.push({ type: 'trace', letter: lesson.trace });
     if (rnd() < .5) tail.reverse();
     steps.push(...tail);
-    // 복습: 앞 레슨 단어가 있으면 그것으로, 없으면 이번 단어로
-    const back = [...olds, ...shuffle(news.slice(), rnd)];
+    // 복습: 다시 낼 단어 → 앞 레슨 단어 → 이번 단어 순서로 채움
+    const again = due.filter(d => !news.includes(d.id)).slice(0, Tok.config.review.perLesson);
+    const back = [...new Set([...again.map(d => d.id), ...olds, ...shuffle(news.slice(), rnd)])];
+    const slots = again.length > 1 || olds.length > 1 ? 3 : 2;
     prev = steps.at(-1).type;
-    steps.push(ask(back[0]));
-    if (olds.length > 1) steps.push(say(olds[1]));
-    steps.push(ask(back[1]));
-    return { lessonId, level, unitId: unit.id, title: lesson.title, unitTitle: unit.title, steps };
+    back.slice(0, slots).forEach((id, i) => {
+      const d = again.find(x => x.id === id);
+      // 말하기를 어려워한 단어는 말하기로, 나머지는 고르기로. 말하기가 잇달아 나오지 않게
+      if (prev !== 'say' && (d ? d.say : i === 1 && slots === 3)) { steps.push({ ...say(id), again: !!d }); prev = 'say'; }
+      else steps.push(ask(id));
+    });
+    return { again: again.map(d => d.id), lessonId, level, unitId: unit.id, title: lesson.title, unitTitle: unit.title, steps };
   },
 
   // 문제 만드는 함수들. ok(종류, 단어) = 그 단어로 낼 수 있는지

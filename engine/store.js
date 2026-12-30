@@ -16,7 +16,7 @@ function blank() {
     lessons: {},        // 레슨 id → { count, bestAcc, lastAt }
     days: {},           // 'YYYY-MM-DD' → { seconds, lessons, food, correct, total }
     streak: { current: 0, best: 0, lastDay: null, goalsHit: [] },
-    words: {},          // 단어 id → { sayTry, sayOk, pickTry, pickOk }
+    words: {},          // 단어 id → { sayTry, sayOk, pickTry, pickOk, last: 마지막으로 본 시각, owe: 더 맞힐 횟수 }
     history: [],        // 레슨 기록(최근 300개)
     suggestion: null,   // { kind:'up'|'down', from, to, at, status:'open'|'kept'|'applied' }
     settings: {}        // 어른 화면에서 바꾼 값(설정 파일 값보다 우선)

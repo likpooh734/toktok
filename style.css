@@ -285,6 +285,7 @@ td.ok{color:#1f9a57;font-weight:700}td.no{color:#d2483a;font-weight:700}
 @media (orientation:landscape) and (max-height:900px){.opt.word{min-height:78px;font-size:38px}.ox .opt{min-height:120px;font-size:80px}}
 
 .pic{position:relative}
+.new-tag.again{background:var(--leaf)}
 .new-tag{position:absolute;left:18px;top:14px;font-size:20px;background:#7b6cf6;color:#fff;border-radius:999px;padding:4px 14px}
 .mean{display:flex;gap:20px;align-items:center;justify-content:center}
 .mean .char{width:120px;flex:none}

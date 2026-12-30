@@ -54,6 +54,9 @@ Tok.ui.adult = function (app) {
 
     <h3>어려워한 단어</h3>
     <div class="wordlist">${hard.map(x => `<span>${D.pic(x.word)} ${esc(x.word.en)} <small>고르기 ${x.w.pickOk}/${x.w.pickTry} · 말하기 ${x.w.sayOk}/${x.w.sayTry}</small></span>`).join('') || '<span class="muted">아직 없어요.</span>'}</div>
+    <h3>다시 나올 단어</h3>
+    <p class="muted">틀렸거나 며칠 안 본 단어예요. 레슨마다 ${cfg.review.perLesson}개까지 섞여 나와요.</p>
+    <div class="wordlist">${LS().due(st).slice(0, 12).map(d => LS().word(d.id)).map(w => `<span>${D.pic(w)} ${esc(w.en)}</span>`).join('') || '<span class="muted">아직 없어요.</span>'}</div>
     <h3>잘 아는 단어</h3>
     <div class="wordlist">${good.map(x => `<span>${D.pic(x.word)} ${esc(x.word.en)}</span>`).join('') || '<span class="muted">아직 없어요.</span>'}</div>
 

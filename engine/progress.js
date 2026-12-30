@@ -134,10 +134,37 @@ const P = {
     return 1;
   },
 
-  wordStat(state, id, kind, ok) {
+  // run = 이번 레슨을 시작한 시각(같은 레슨 안인지 구분하는 데 씀)
+  wordStat(state, id, kind, ok, run = 0, now = Date.now()) {
+    const owe = P.oweOf(state.words[id]);
     const w = state.words[id] || (state.words[id] = { sayTry: 0, sayOk: 0, pickTry: 0, pickOk: 0 });
     if (kind === 'say') { w.sayTry++; if (ok) w.sayOk++; }
     else { w.pickTry++; if (ok) w.pickOk++; }
+    // 다시 낼 단어: 고르기를 틀리면 2번, 말하기를 못 알아들으면 1번 더 맞힐 때까지 다음 레슨들에 다시 나옴.
+    // 같은 레슨에서 바로 맞힌 것은 세지 않음
+    w.last = now; w.owe = owe;
+    if (!ok) { w.owe = Math.max(owe, kind === 'say' ? 1 : 2); w.missSay = kind === 'say' && owe < 2; w.oweRun = run; }
+    else if (owe && w.oweRun !== run) { w.owe = owe - 1; w.oweRun = run; }
+  },
+  // 앞으로 더 맞혀야 하는 횟수. 이 기능이 생기기 전 기록은 자주 틀렸으면 1번으로 봄
+  oweOf(w) {
+    if (!w) return 0;
+    if (w.owe != null) return w.owe;
+    return w.pickTry >= 2 && w.pickOk / w.pickTry < .7 ? 1 : 0;
+  },
+
+  // 다시 낼 단어 id들(급한 순서): 틀린 단어 먼저, 그다음 오래 안 본 단어
+  dueWords(state, cfg, lessonsOf, now = Date.now()) {
+    const out = [];
+    for (const [id, w] of Object.entries(state.words)) {
+      const where = lessonsOf(id); if (!where.length) continue;   // 내용에서 빠진 단어
+      const last = w.last || Math.max(0, ...where.map(l => state.lessons[l]?.lastAt || 0));
+      const days = last ? (now - last) / 864e5 : 0, owe = P.oweOf(w);
+      const rest = w.pickOk >= 5 ? cfg.review.staleDaysKnown : cfg.review.staleDays;   // 여러 번 맞힌 단어는 더 있다가
+      if (owe) out.push({ id, score: 1000 * owe + days, miss: true, say: !!w.missSay });
+      else if (days >= rest) out.push({ id, score: days, miss: false, say: false });
+    }
+    return out.sort((a, b) => b.score - a.score);
   }
 };
 Tok.engine.progress = P;

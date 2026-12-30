@@ -11,6 +11,7 @@ Tok.ui.runLesson = async function (app, plan, opts = {}) {
   const state = Tok.state, cfg = Tok.config;
   const run = { i: 0, combo: 0, bestCombo: 0, correct: 0, total: 0, sayTry: 0, sayOk: 0, skipSpeak: false, seconds: 0, quit: false };
   const startedWithTime = P().remainingSeconds(state, cfg) > 0;
+  const runAt = Date.now();
   Tok.content.preloadArt(plan.steps);
   let lastTouch = Date.now();
   const touch = () => { lastTouch = Date.now(); };
@@ -47,7 +48,7 @@ Tok.ui.runLesson = async function (app, plan, opts = {}) {
     setSkipSpeak() { run.skipSpeak = true; },
     setting: path => P().setting(state, cfg, path),
     touch,
-    stat: (id, kind, ok) => { if (!opts.preview) P().wordStat(state, id, kind, ok); },
+    stat: (id, kind, ok) => { if (!opts.preview) P().wordStat(state, id, kind, ok, runAt); },
     log: e => Tok.addSpeechLog(e)
   };
 
@@ -58,7 +59,7 @@ Tok.ui.runLesson = async function (app, plan, opts = {}) {
       const fn = Tok.ui.exercises[step.type];
       const res = await Promise.race([fn(ex, step, ctx), quitted]);
       if (!res || run.quit) break;
-      if (step.type === 'say' && res.said) { run.sayTry++; if (res.ok) run.sayOk++; if (!opts.preview) P().wordStat(state, step.wordId, 'say', res.ok); }
+      if (step.type === 'say' && res.said) { run.sayTry++; if (res.ok) run.sayOk++; if (!opts.preview) P().wordStat(state, step.wordId, 'say', res.ok, runAt); }
       if (res.scorable) { run.total++; if (res.ok && res.firstTry) run.correct++; }
       if (res.listenOnly || res.skipped) continue;
       if (res.ok && (res.firstTry || step.type === 'say')) run.combo++; else run.combo = 0;

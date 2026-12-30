@@ -22,7 +22,7 @@ function say(host, step, ctx) {
     const draw = () => {
       const canSay = speak();
       host.innerHTML = `<div class="stage">
-        <div class="pic">${step.isNew ? '<span class="new-tag">✨ 새 단어</span>' : ''}<div><div class="emo ${!Tok.content.artUrl(w.pic, w.id) && [...(w.pic || '')].length > 3 ? 'many' : ''}">${D.pic(w)}</div>${w.letter ? `<div class="ph"><b>${esc(w.letter)}${esc(w.letter.toLowerCase())}</b>「${esc(w.sound)}」 소리${w.end ? '(끝)' : ''}</div>` : ''}<div class="en ${w.en.length > 11 ? 'long' : ''}">${esc(w.en)}</div><div class="ko">${esc(w.ko)}</div></div></div>
+        <div class="pic">${step.isNew ? '<span class="new-tag">✨ 새 단어</span>' : step.again ? '<span class="new-tag again">다시 만났네!</span>' : ''}<div><div class="emo ${!Tok.content.artUrl(w.pic, w.id) && [...(w.pic || '')].length > 3 ? 'many' : ''}">${D.pic(w)}</div>${w.letter ? `<div class="ph"><b>${esc(w.letter)}${esc(w.letter.toLowerCase())}</b>「${esc(w.sound)}」 소리${w.end ? '(끝)' : ''}</div>` : ''}<div class="en ${w.en.length > 11 ? 'long' : ''}">${esc(w.en)}</div><div class="ko">${esc(w.ko)}</div></div></div>
         <div class="ctrl">
           <div class="say" data-el="say">${canSay ? PH().sayPrompt : PH().listenPrompt}</div>
           ${hearRow()}

@@ -48,7 +48,7 @@ Tok.go = async function (screen, params = {}) {
   if (screen === 'adultOpen') return Tok.ui.adult(app);
   if (screen === 'lesson' || screen === 'preview') {
     const preview = screen === 'preview';
-    const plan = preview ? Tok.ui.previewPlan(params.type) : Tok.engine.lesson.build(params.lessonId);
+    const plan = preview ? Tok.ui.previewPlan(params.type) : Tok.engine.lesson.build(params.lessonId, Math.random, Tok.state);
     if (!plan) return Tok.go('home');
     busy = true;
     let run;

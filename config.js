@@ -2,7 +2,7 @@
 // 네이티브 앱으로 옮길 때 이 파일은 그대로 설정 JSON이 됩니다.
 window.Tok = window.Tok || {};
 Tok.config = {
-  version: '19',
+  version: '20',
 
   // 캐릭터: 아기 여우
   character: {
@@ -39,6 +39,12 @@ Tok.config = {
   praise: {
     voice: 'en',                    // 'en' | 'ko' | 'off'
     comboAt: 3                      // 연속 정답 이 개수부터 콤보 표시
+  },
+
+  // 다시 내기: 틀렸거나 오래 안 본 단어를 다음 레슨 뒤쪽에 섞음
+  review: {
+    perLesson: 3,                   // 레슨 하나에 많아야 몇 개
+    staleDays: 3, staleDaysKnown: 7 // 이만큼 안 본 단어. 5번 넘게 맞힌 단어는 뒤의 날수
   },
 
   // 레벨 조절 제안 기준

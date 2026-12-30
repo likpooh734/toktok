@@ -148,7 +148,7 @@ function trace(host, step, ctx) {
     if (!ctx2) { $(host, '.trace-fallback').classList.remove('hide'); cv.classList.add('hide'); doneBtn.disabled = false; return; }
 
     const dpr = window.devicePixelRatio || 1;
-    const size = Math.max(220, Math.min(box.clientWidth || 360, (window.innerHeight || 700) * .47));
+    const size = Math.floor(Math.max(220, Math.min((box.clientWidth || 380) - 20, (window.innerHeight || 700) * .47)));   // 정수여야 아래 점 뽑기가 맞음
     cv.style.width = cv.style.height = size + 'px';
     cv.width = cv.height = Math.round(size * dpr);
     ctx2.scale(dpr, dpr);
@@ -162,7 +162,7 @@ function trace(host, step, ctx) {
     for (let y = 0; y < size; y += stepPx) for (let x = 0; x < size; x += stepPx) if (px[(y * size + x) * 4 + 3] > 128) target.push([x, y]);
     const covered = new Uint8Array(target.length);
     const brush = size * .085;
-    let drawn = 0, nearCount = 0;
+    let drawn = 0, nearCount = 0, length = 0;
 
     function guide() {
       ctx2.clearRect(0, 0, size, size);
@@ -193,17 +193,20 @@ function trace(host, step, ctx) {
       const p = pos(e);
       ctx2.lineCap = 'round'; ctx2.lineJoin = 'round'; ctx2.lineWidth = size * .07; ctx2.strokeStyle = '#ff6b5b';
       ctx2.beginPath(); ctx2.moveTo(last[0], last[1]); ctx2.lineTo(p[0], p[1]); ctx2.stroke();
-      mark(p); last = p;
+      // 빨리 그어도 빈틈이 없게 사이사이도 센다
+      const dist = Math.hypot(p[0] - last[0], p[1] - last[1]), n = Math.max(1, Math.ceil(dist / (brush / 2)));
+      for (let i = 1; i <= n; i++) mark([last[0] + (p[0] - last[0]) * i / n, last[1] + (p[1] - last[1]) * i / n]);
+      length += dist; last = p;
+      if (length >= size * .3) doneBtn.disabled = false;   // 삐뚤어도 어느 정도 그렸으면 넘어갈 수 있게
     };
     cv.onpointerup = cv.onpointercancel = () => {
       last = null; const { cov, prec } = score();
-      if (cov >= .4 && prec >= .5) doneBtn.disabled = false;
-      if (!ended && cov >= .62 && prec >= .5) {
+      if (!ended && cov >= .85 && prec >= .5) {   // 거의 다 따라 썼으면 저절로 넘어감
         ended = true; $(host, '[data-el=say]').textContent = '다 썼어! 멋지다!';
         setTimeout(finish, 700);
       }
     };
-    $(host, '[data-act=clear]').onclick = () => { covered.fill(0); drawn = nearCount = 0; doneBtn.disabled = true; guide(); };
+    $(host, '[data-act=clear]').onclick = () => { covered.fill(0); drawn = nearCount = length = 0; doneBtn.disabled = true; guide(); };
   });
 }
 

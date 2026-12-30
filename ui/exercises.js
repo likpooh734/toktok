@@ -41,10 +41,10 @@ function say(host, step, ctx) {
       mic.onclick = async () => {
         attempt++;
         A().stop();
-        mic.disabled = true; mic.classList.add('on'); mic.querySelector('span').textContent = '듣고 있어요…';
+        mic.disabled = true; mic.classList.add('on'); mic.querySelector('span').textContent = '잠깐만…';
         $$(host, '.hear').forEach(b => b.disabled = true);
         sayEl.textContent = PH().sayIt(w.en);
-        const res = await A().listen({ record: ctx.setting('speech.record'), ms: ctx.setting('speech.listenMs') });
+        const res = await A().listen({ record: ctx.setting('speech.record'), ms: ctx.setting('speech.listenMs'), onready: () => { mic.querySelector('span').textContent = '듣고 있어요…'; } });
         mic.classList.remove('on'); mic.querySelector('span').textContent = '따라 말하기';
         const ok = Tok.engine.lesson.isMatch(w, res.heard);
         ctx.log({ word: w.en, attempt, ...res, ok });
@@ -56,7 +56,7 @@ function say(host, step, ctx) {
           nx.onclick = () => resolve({ ok: true, scorable: false, listenOnly: true });
           $(host, '.ctrl').appendChild(nx); return;
         }
-        if (ctx.setting('speech.record') && !A().recConflict && !res.err) A().prepareRecorder();
+        if (ctx.setting('speech.record') && !A().recConflict && !res.err) await A().prepareRecorder();
         if (ok) { resolve({ ok: true, firstTry: attempt === 1, scorable: false, said: true }); return; }
         sayEl.textContent = PH().heardYou;
         if (res.audio) { await wait(250); await A().play(res.audio); }

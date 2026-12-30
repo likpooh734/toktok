@@ -47,6 +47,21 @@ if (window.speechSynthesis) { pickVoices(); speechSynthesis.onvoiceschanged = pi
 // <audio>로 틀면 일부 iOS에서 다음 음성 인식이 멈춘다는 신고가 있어 Web Audio로 틉니다.
 // 파일이 없거나 못 틀면 기기 목소리로 대신합니다. 느린 소리는 audio/slow/의 같은 이름 파일.
 const soundFor = text => (Tok.content?.sounds || {})[String(text).trim().toLowerCase()];
+// 아이패드·아이폰은 마이크가 켜져 있으면 소리를 통화용으로 낮춥니다(WebKit 236219).
+// 그래서 들을 때만 마이크를 켜고, 소리를 낼 때는 재생용(playback)으로 돌립니다.
+// 'play-and-record'로 두면 음성 인식이 안 된다는 신고(WebKit 321436)가 있어 들을 때는 'auto'를 씁니다.
+const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1);
+function session(type) { try { const s = navigator.audioSession; if (s && s.type !== type) s.type = type; } catch {} }
+let out = null;
+function output() { // 아이패드 스피커에서 더 크게. 커진 소리가 찢어지지 않게 눌러 줌
+  if (out) return out;
+  if (!isIOS) return out = actx.destination;
+  const g = actx.createGain(), c = actx.createDynamicsCompressor();
+  g.gain.value = cfg().iosGain;
+  c.threshold.value = -6; c.knee.value = 3; c.ratio.value = 20; c.attack.value = .002; c.release.value = .12;
+  g.connect(c); c.connect(actx.destination);
+  return out = g;
+}
 let actx = null, clipSrc = null, speakNo = 0;
 const clipData = {}, clipBuf = {};
 const load = path => clipData[path] ||= fetch('audio/' + path + '?v=' + Tok.config.version).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).catch(() => { delete clipData[path]; return null; });
@@ -55,12 +70,13 @@ function hushClip() { try { clipSrc?.stop(); } catch {} clipSrc = null; }
 async function playClip(path, no) {
   try {
     if (!actx) return false;
-    if (actx.state !== 'running') await Promise.race([actx.resume(), new Promise(r => setTimeout(r, 400))]);
+    session('playback');
+    if (actx.state !== 'running') await Promise.race([actx.resume(), new Promise(r => setTimeout(r, 1000))]);
     if (actx.state !== 'running') return false;
     if (!clipBuf[path]) { const d = await load(path); if (!d) return false; clipBuf[path] = await actx.decodeAudioData(d.slice(0)); }
     if (no !== speakNo) return true; // 그사이 다른 소리나 마이크가 시작됨
     hushClip(); window.speechSynthesis?.cancel();
-    const src = clipSrc = actx.createBufferSource(); src.buffer = clipBuf[path]; src.connect(actx.destination);
+    const src = clipSrc = actx.createBufferSource(); src.buffer = clipBuf[path]; src.connect(output());
     await new Promise(res => { src.onended = res; setTimeout(res, src.buffer.duration * 1000 + 500); src.start(); });
     return true;
   } catch { return false; }
@@ -70,7 +86,7 @@ function say(text, lang, rate) {
   if (window.speechSynthesis && window.SpeechSynthesisUtterance) {
     return new Promise(res => {
       try {
-        speechSynthesis.cancel();
+        speechSynthesis.cancel(); session('playback');
         const u = new SpeechSynthesisUtterance(text);
         u.lang = lang === 'ko' ? 'ko-KR' : (enVoice?.lang || 'en-US'); u.rate = rate; u.pitch = lang === 'ko' ? 1 : cfg().pitch;
         const v = lang === 'ko' ? koVoice : enVoice; if (v) u.voice = v;
@@ -98,7 +114,7 @@ let recPlaying = false;
 function playUrl(url) {
   return new Promise(res => {
     if (!url) return res(false);
-    recPlaying = true;
+    recPlaying = true; session('playback');
     let done = false; const fin = ok => { if (!done) { done = true; recPlaying = false; res(ok); } };
     player.onpause = () => fin(true);
     player.onended = () => fin(true); player.onerror = () => fin(false);
@@ -123,12 +139,18 @@ function unlock() {
 }
 
 // ---------- 녹음 ----------
+let micGranted = false;     // 이번 접속에서 녹음용 마이크를 허용받았는지
 async function getStream() {
   if (stream && stream.getAudioTracks().some(t => t.readyState === 'live')) return stream;
   if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) return null;
-  try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); return stream; }
+  session('auto');
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); micGranted = true; return stream; }
   catch (e) { stream = null; lastMicErr = e.name || String(e); return null; }
 }
+// 마이크를 켜 두면 다음 소리가 작아지므로 바로 끔
+function closeStream() { stream?.getTracks().forEach(t => t.stop()); stream = null; }
+// 허용 창을 미리 한 번 띄우고 닫아 둠
+async function prepareRecorder() { if (micGranted) return; await getStream(); closeStream(); }
 function startRecorder(record) {
   if (!record || recConflict || !stream) return null;
   try {
@@ -142,7 +164,9 @@ function startRecorder(record) {
 
 // ---------- 한 번 듣기 ----------
 // 결과: { heard:[...], conf, err, audio, ms, recorded }
-function listen({ record = true, ms } = {}) {
+async function listen({ record = true, ms, onready } = {}) {
+  if (record && micGranted && !recConflict) await getStream();
+  session('auto');
   return new Promise(resolve => {
     const r = new SR();
     r.lang = 'en-US'; r.interimResults = true; r.maxAlternatives = 5; r.continuous = false;
@@ -159,6 +183,7 @@ function listen({ record = true, ms } = {}) {
     r.onend = async () => {
       if (ended) return; ended = true; clearTimeout(timer);
       const audio = rec ? await rec.stop() : null;
+      closeStream();
       // 오류에 따라 이 접속에서 말하기 끄기
       if (err === 'not-allowed' || err === 'service-not-allowed') blocked = 'mic';
       else if (err === 'network') blocked = 'network';
@@ -166,6 +191,7 @@ function listen({ record = true, ms } = {}) {
       resolve({ heard: [...heard].filter(Boolean), conf, err, audio, ms: Date.now() - t0, recorded: !!rec });
     };
     const timer = setTimeout(() => { try { r.stop(); } catch {} setTimeout(() => r.onend && r.onend(), 1500); }, ms || cfg().listenMs);
+    onready?.();
     try { r.start(); } catch { err = 'start-failed'; r.onend(); }
   });
 }
@@ -193,7 +219,7 @@ Tok.audio = {
   play: playUrl,
   unlock,
   listen,
-  prepareRecorder: getStream,
+  prepareRecorder,
   get recConflict() { return recConflict; },
   resetRecConflict() { recConflict = false; try { localStorage.removeItem('toktok.recConflict'); } catch {} },
   get micError() { return lastMicErr; },

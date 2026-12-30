@@ -1,0 +1,51 @@
+// 레벨 1 · 1단원 「동물 친구들」
+// 고치는 법은 저장소의 README.md 「단원 추가·수정」을 보세요.
+Tok.content.addUnit(1, {
+  id: "L1U1",
+  title: "동물 친구들",
+  icon: "🐾",
+  words: [
+    { id: "cat", en: "cat", ko: "고양이", pic: "🐱", accept: ["cat", "cats", "kat", "cap", "cut", "kit", "caught", "pat", "cad"] },
+    { id: "dog", en: "dog", ko: "강아지", pic: "🐶", accept: ["dog", "dogs", "doug", "dock", "talk", "dark", "doc", "dug"] },
+    { id: "fish", en: "fish", ko: "물고기", pic: "🐟", accept: ["fish", "fishes", "fist", "fit", "feesh", "fifth", "dish", "fees"] },
+    { id: "bird", en: "bird", ko: "새", pic: "🐦", accept: ["bird", "birds", "bert", "burt", "bud", "word", "board", "bored", "burd", "third"] },
+    { id: "rabbit", en: "rabbit", ko: "토끼", pic: "🐰", accept: ["rabbit", "rabbits", "rapid", "rabid", "ribbit", "rabbi", "habit"] },
+    { id: "duck", en: "duck", ko: "오리", pic: "🦆", accept: ["duck", "ducks", "doc", "dock", "dug", "tuck", "luck", "dark"] },
+    { id: "pig", en: "pig", ko: "돼지", pic: "🐷", accept: ["pig", "pigs", "big", "pick", "peg", "pic", "pink"] },
+    { id: "cow", en: "cow", ko: "소", pic: "🐮", accept: ["cow", "cows", "kau", "how", "now", "ciao", "call", "car"] },
+    { id: "lion", en: "lion", ko: "사자", pic: "🦁", accept: ["lion", "lions", "line", "lying", "ryan", "liam", "lyon", "leon"] },
+    { id: "tiger", en: "tiger", ko: "호랑이", pic: "🐯", accept: ["tiger", "tigers", "tigger", "tiga", "diaper", "tyler"] },
+    { id: "bear", en: "bear", ko: "곰", pic: "🐻", accept: ["bear", "bears", "bare", "bar", "beer", "pear", "bea", "bair", "where"] },
+    { id: "monkey", en: "monkey", ko: "원숭이", pic: "🐵", accept: ["monkey", "monkeys", "monkee", "money", "manky", "mookie", "monica"] },
+    { id: "frog", en: "frog", ko: "개구리", pic: "🐸", accept: ["frog", "frogs", "frock", "fog", "flog", "frank", "prog"] },
+    { id: "horse", en: "horse", ko: "말", pic: "🐴", accept: ["horse", "horses", "house", "hors", "hoarse", "force", "course", "host"] },
+    { id: "sheep", en: "sheep", ko: "양", pic: "🐑", accept: ["sheep", "ship", "cheap", "sleep", "she", "sheet", "chip", "jeep"] },
+    { id: "elephant", en: "elephant", ko: "코끼리", pic: "🐘", accept: ["elephant", "elephants", "elefant", "element", "elegant", "olifant"] },
+    { id: "mouse", en: "mouse", ko: "쥐", pic: "🐭", accept: ["mouse", "mice", "mouth", "house", "moose", "mous", "mows"] },
+    { id: "panda", en: "panda", ko: "판다", pic: "🐼", accept: ["panda", "pandas", "banda", "pander", "fanta", "wanda", "pando"] },
+    { id: "chicken", en: "chicken", ko: "닭", pic: "🐔", accept: ["chicken", "chickens", "kitchen", "chikin", "checking", "chicken"] },
+    { id: "penguin", en: "penguin", ko: "펭귄", pic: "🐧", accept: ["penguin", "penguins", "pengin", "pinguin", "penguine", "pen gwen"] },
+    { id: "giraffe", en: "giraffe", ko: "기린", pic: "🦒", accept: ["giraffe", "giraffes", "draft", "graph", "giraf", "jaraf", "raffe"] },
+    { id: "zebra", en: "zebra", ko: "얼룩말", pic: "🦓", accept: ["zebra", "zebras", "libra", "debra", "jebra", "zeba", "cobra"] },
+    { id: "snake", en: "snake", ko: "뱀", pic: "🐍", accept: ["snake", "snakes", "snack", "sneak", "steak", "nake", "sake"] },
+    { id: "turtle", en: "turtle", ko: "거북이", pic: "🐢", accept: ["turtle", "turtles", "total", "title", "tuttle", "hurdle", "turdle"] },
+    { id: "whale", en: "whale", ko: "고래", pic: "🐳", accept: ["whale", "whales", "well", "wale", "wail", "while", "way", "will"] },
+    { id: "dolphin", en: "dolphin", ko: "돌고래", pic: "🐬", accept: ["dolphin", "dolphins", "dolfin", "dalton", "golfing", "dolphine"] },
+    { id: "octopus", en: "octopus", ko: "문어", pic: "🐙", accept: ["octopus", "octopuses", "october", "optimus", "octapus", "octo"] },
+    { id: "shark", en: "shark", ko: "상어", pic: "🦈", accept: ["shark", "sharks", "shock", "chalk", "sharp", "shack", "sock"] },
+    { id: "bee", en: "bee", ko: "벌", pic: "🐝", accept: ["bee", "bees", "be", "b", "beep", "me", "pea", "beat"] },
+    { id: "butterfly", en: "butterfly", ko: "나비", pic: "🦋", accept: ["butterfly", "butterflies", "butter", "butterfry", "butter fly"] },
+    { id: "ant", en: "ant", ko: "개미", pic: "🐜", accept: ["ant", "ants", "aunt", "and", "end", "an", "hand", "at"] },
+    { id: "ladybug", en: "ladybug", ko: "무당벌레", pic: "🐞", accept: ["ladybug", "ladybugs", "lady", "ladybird", "lady bug", "ladybag"] }
+  ],
+  lessons: [
+    { id: "L1U1-1", title: "고양이와 친구들", new: ["cat", "dog", "fish", "bird"], review: [], trace: "C" },
+    { id: "L1U1-2", title: "농장에 가요", new: ["rabbit", "duck", "pig", "cow"], review: ["cat", "dog"], trace: "D" },
+    { id: "L1U1-3", title: "숲속 친구들", new: ["lion", "tiger", "bear", "monkey"], review: ["fish", "pig"], trace: "B" },
+    { id: "L1U1-4", title: "연못과 들판", new: ["frog", "horse", "sheep", "elephant"], review: ["bird", "cow", "lion"], trace: "F" },
+    { id: "L1U1-5", title: "작은 친구, 추운 친구", new: ["mouse", "panda", "chicken", "penguin"], review: ["rabbit", "tiger", "sheep"], trace: "P" },
+    { id: "L1U1-6", title: "초원과 연못", new: ["giraffe", "zebra", "snake", "turtle"], review: ["elephant", "monkey", "frog"], trace: "Z" },
+    { id: "L1U1-7", title: "바다 친구들", new: ["whale", "dolphin", "octopus", "shark"], review: ["fish", "penguin", "turtle"], trace: "U" },
+    { id: "L1U1-8", title: "작은 벌레 친구들", new: ["bee", "butterfly", "ant", "ladybug"], review: ["bird", "mouse", "snake"], trace: "L" }
+  ]
+});

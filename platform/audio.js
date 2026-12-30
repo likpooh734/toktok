@@ -1,0 +1,207 @@
+// 소리 담당: 원어민 발음(영어), 칭찬 음성(한국어), 음성 인식, 아이 목소리 녹음·재생.
+// 네이티브 앱으로 옮길 때 이 파일만 기기 음성 기능으로 바꾸면 됩니다(화면 코드는 그대로).
+window.Tok = window.Tok || {};
+{
+const cfg = () => Tok.config.speech;
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let blocked = '';           // 이번 접속에서 말하기를 끈 이유
+let lastMicErr = '';
+let stream = null;
+let recConflict = false;    // 녹음과 인식을 같이 쓰면 오류 나는 기기
+
+// ---------- 목소리 고르기 ----------
+// 기기에 있는 영어 목소리 중 자연스러운 것을 점수로 골라요. 어른 화면에서 직접 바꿀 수도 있어요(설정 speech.voice).
+// 장난감 목소리(Bubbles, Zarvox …)와 기계음이 강한 목소리(Eddy, Flo, Reed … eloquence)는 빼요.
+const NOVELTY = /^(albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|pipe organ|superstar|trinoids|whisper|wobble|zarvox|junior|ralph|fred|kathy|princess|deranged|hysterical|eddy|flo|grandma|grandpa|reed|rocko|sandy|shelley)\b/i;
+const GOOD = /samantha|ava|allison|susan|zoe|nicky|evan|tom|joelle|noelle|nathan|alex|karen|daniel|moira|tessa/i;
+function quality(v) {
+  const id = (v.voiceURI || '') + ' ' + v.name;
+  if (/premium|프리미엄/i.test(id)) return 'premium';
+  if (/enhanced|고품질|향상/i.test(id)) return 'enhanced';
+  if (/siri/i.test(id)) return 'siri';
+  return '';
+}
+function voiceScore(v, lang) {
+  const id = (v.voiceURI || '') + ' ' + v.name;
+  if (/eloquence|speech\.synthesis\.voice/i.test(id) || NOVELTY.test(v.name)) return -1000;
+  let s = { premium: 100, enhanced: 80, siri: 70, '': 0 }[quality(v)];
+  if (lang === 'en') { if (/^en[-_]US/i.test(v.lang)) s += 15; else if (/^en[-_](GB|AU|IE|CA)/i.test(v.lang)) s += 5; if (GOOD.test(v.name)) s += 20; }
+  if (lang === 'ko' && /yuna|유나|sora|소라/i.test(v.name)) s += 20;
+  if (v.localService) s += 3;
+  return s;
+}
+let allVoices = [];
+let enVoice = null, koVoice = null;
+const listFor = lang => allVoices.filter(v => (lang === 'en' ? /^en/i : /^ko/i).test(v.lang) && voiceScore(v, lang) > -1000)
+  .sort((a, b) => voiceScore(b, lang) - voiceScore(a, lang) || a.name.localeCompare(b.name));
+function pickVoices() {
+  allVoices = window.speechSynthesis?.getVoices?.() || [];
+  const chosen = Tok.state?.settings?.['speech.voice'];
+  const en = listFor('en');
+  enVoice = (chosen && en.find(v => v.voiceURI === chosen)) || en[0] || allVoices.find(v => /^en/i.test(v.lang)) || null;
+  koVoice = listFor('ko')[0] || allVoices.find(v => /^ko/i.test(v.lang)) || null;
+}
+if (window.speechSynthesis) { pickVoices(); speechSynthesis.onvoiceschanged = pickVoices; setTimeout(pickVoices, 800); }
+
+// ---------- 미리 만든 「다정한 선생님」 소리 파일 (audio/list.js: 글자 → 파일 이름) ----------
+// <audio>로 틀면 일부 iOS에서 다음 음성 인식이 멈춘다는 신고가 있어 Web Audio로 틉니다.
+// 파일이 없거나 못 틀면 기기 목소리로 대신합니다. 느린 소리는 audio/slow/의 같은 이름 파일.
+const soundFor = text => (Tok.content?.sounds || {})[String(text).trim().toLowerCase()];
+let actx = null, clipSrc = null, speakNo = 0;
+const clipData = {}, clipBuf = {};
+const load = path => clipData[path] ||= fetch('audio/' + path + '?v=' + Tok.config.version).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).catch(() => { delete clipData[path]; return null; });
+function preload() { Object.values(Tok.content?.sounds || {}).forEach(f => load(f)); } // 처음에 받아 두면 인터넷이 끊겨도 소리가 남
+function hushClip() { try { clipSrc?.stop(); } catch {} clipSrc = null; }
+async function playClip(path, no) {
+  try {
+    if (!actx) return false;
+    if (actx.state !== 'running') await Promise.race([actx.resume(), new Promise(r => setTimeout(r, 400))]);
+    if (actx.state !== 'running') return false;
+    if (!clipBuf[path]) { const d = await load(path); if (!d) return false; clipBuf[path] = await actx.decodeAudioData(d.slice(0)); }
+    if (no !== speakNo) return true; // 그사이 다른 소리나 마이크가 시작됨
+    hushClip(); window.speechSynthesis?.cancel();
+    const src = clipSrc = actx.createBufferSource(); src.buffer = clipBuf[path]; src.connect(actx.destination);
+    await new Promise(res => { src.onended = res; setTimeout(res, src.buffer.duration * 1000 + 500); src.start(); });
+    return true;
+  } catch { return false; }
+}
+
+function say(text, lang, rate) {
+  if (window.speechSynthesis && window.SpeechSynthesisUtterance) {
+    return new Promise(res => {
+      try {
+        speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = lang === 'ko' ? 'ko-KR' : (enVoice?.lang || 'en-US'); u.rate = rate; u.pitch = lang === 'ko' ? 1 : cfg().pitch;
+        const v = lang === 'ko' ? koVoice : enVoice; if (v) u.voice = v;
+        let done = false; const fin = () => { if (!done) { done = true; res(); } };
+        u.onend = fin; u.onerror = fin;
+        setTimeout(fin, 2500 + text.length * (rate < .7 ? 240 : 130));
+        speechSynthesis.speak(u);
+      } catch { res(); }
+    });
+  }
+  return Promise.resolve();
+}
+async function sayEn(text, slow) {
+  const no = ++speakNo, file = soundFor(text);
+  if (file && await playClip((slow ? 'slow/' : '') + file, no)) return;
+  if (no !== speakNo) return;
+  hushClip();
+  const r = Tok.engine.progress.setting(Tok.state, Tok.config, 'speech.rate') || cfg().rate;
+  return say(text, 'en', slow ? cfg().slowRate : r);
+}
+
+// ---------- 소리 재생 ----------
+const player = new Audio(); player.playsInline = true;
+let recPlaying = false;
+function playUrl(url) {
+  return new Promise(res => {
+    if (!url) return res(false);
+    recPlaying = true;
+    let done = false; const fin = ok => { if (!done) { done = true; recPlaying = false; res(ok); } };
+    player.onpause = () => fin(true);
+    player.onended = () => fin(true); player.onerror = () => fin(false);
+    player.playbackRate = 1; player.src = url;
+    const p = player.play(); if (p && p.catch) p.catch(() => fin(false));
+    setTimeout(() => fin(true), 7000);
+  });
+}
+// 아이패드는 손가락으로 누른 순간에만 소리를 열 수 있어서, 시작 버튼을 누를 때 조용한 소리로 미리 열어 둡니다.
+function unlock() {
+  try { actx ||= new (window.AudioContext || window.webkitAudioContext)(); actx.resume().catch(() => {}); } catch {}
+  try {
+    const n = 800, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+    const w = (o, str) => [...str].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+    w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt ');
+    v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 8000, true);
+    v.setUint32(28, 16000, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
+    player.src = URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+    const p = player.play(); if (p && p.catch) p.catch(() => {});
+    if (window.speechSynthesis && window.SpeechSynthesisUtterance) { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); }
+  } catch {}
+}
+
+// ---------- 녹음 ----------
+async function getStream() {
+  if (stream && stream.getAudioTracks().some(t => t.readyState === 'live')) return stream;
+  if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) return null;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); return stream; }
+  catch (e) { stream = null; lastMicErr = e.name || String(e); return null; }
+}
+function startRecorder(record) {
+  if (!record || recConflict || !stream) return null;
+  try {
+    const chunks = []; const mr = new MediaRecorder(stream);
+    mr.ondataavailable = e => e.data && e.data.size && chunks.push(e.data);
+    const out = new Promise(res => { mr.onstop = () => res(chunks.length ? URL.createObjectURL(new Blob(chunks, { type: mr.mimeType || 'audio/mp4' })) : null); });
+    mr.start();
+    return { stop() { try { if (mr.state !== 'inactive') mr.stop(); } catch {} return out; } };
+  } catch { return null; }
+}
+
+// ---------- 한 번 듣기 ----------
+// 결과: { heard:[...], conf, err, audio, ms, recorded }
+function listen({ record = true, ms } = {}) {
+  return new Promise(resolve => {
+    const r = new SR();
+    r.lang = 'en-US'; r.interimResults = true; r.maxAlternatives = 5; r.continuous = false;
+    const heard = new Set(); let conf = null; let err = ''; let ended = false;
+    const rec = startRecorder(record);
+    const t0 = Date.now();
+    r.onresult = e => {
+      for (let i = 0; i < e.results.length; i++) for (let j = 0; j < e.results[i].length; j++) {
+        const a = e.results[i][j]; if (a.transcript) heard.add(a.transcript.trim());
+        if (e.results[i].isFinal && j === 0 && typeof a.confidence === 'number') conf = a.confidence;
+      }
+    };
+    r.onerror = e => { err = e.error || 'error'; };
+    r.onend = async () => {
+      if (ended) return; ended = true; clearTimeout(timer);
+      const audio = rec ? await rec.stop() : null;
+      // 오류에 따라 이 접속에서 말하기 끄기
+      if (err === 'not-allowed' || err === 'service-not-allowed') blocked = 'mic';
+      else if (err === 'network') blocked = 'network';
+      if (err === 'audio-capture' && rec && !recConflict) { recConflict = true; try { localStorage.setItem('toktok.recConflict', '1'); } catch {} stream?.getTracks().forEach(t => t.stop()); stream = null; }
+      resolve({ heard: [...heard].filter(Boolean), conf, err, audio, ms: Date.now() - t0, recorded: !!rec });
+    };
+    const timer = setTimeout(() => { try { r.stop(); } catch {} setTimeout(() => r.onend && r.onend(), 1500); }, ms || cfg().listenMs);
+    try { r.start(); } catch { err = 'start-failed'; r.onend(); }
+  });
+}
+try { recConflict = ['1', 'true'].includes(localStorage.getItem('toktok.recConflict')); } catch {}
+
+Tok.audio = {
+  hasRecognition: !!SR,
+  speechOn: () => !!SR && navigator.onLine && !blocked,
+  offReason() {
+    if (!SR) return '이 브라우저는 음성 인식이 없어서 말하기는 쉬어요.';
+    if (!navigator.onLine) return '인터넷이 끊겨서 말하기는 쉬어요.';
+    if (blocked === 'mic') return '마이크나 음성 인식이 허용되지 않아 말하기는 쉬어요.';
+    if (blocked === 'network') return '인터넷이 불안정해서 말하기는 쉬어요.';
+    return '';
+  },
+  en: sayEn,
+  ko: text => { speakNo++; hushClip(); return say(text, 'ko', 1.0); },
+  stop: () => { speakNo++; hushClip(); try { window.speechSynthesis?.cancel(); if (recPlaying) player.pause(); } catch {} },
+  preload,
+  play: playUrl,
+  unlock,
+  listen,
+  prepareRecorder: getStream,
+  get recConflict() { return recConflict; },
+  resetRecConflict() { recConflict = false; try { localStorage.removeItem('toktok.recConflict'); } catch {} },
+  get micError() { return lastMicErr; },
+  voices: () => ({ en: enVoice ? `${enVoice.name} (${enVoice.lang})` : '기본', ko: koVoice ? `${koVoice.name} (${koVoice.lang})` : '없음' }),
+  // 어른 화면 목소리 목록: [{ id, label }].
+  enVoiceList() {
+    pickVoices();
+    const q = { premium: ' · 프리미엄', enhanced: ' · 고품질', siri: ' · Siri', '': '' };
+    const list = listFor('en').map(v => ({ id: v.voiceURI, label: `${v.name} (${v.lang})${q[quality(v)]}` }));
+    return list;
+  },
+  currentVoiceId: () => enVoice?.voiceURI || '',
+  refreshVoices: pickVoices,
+  hasSoundFiles: () => Object.keys(Tok.content?.sounds || {}).length
+};
+}

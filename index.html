@@ -2,22 +2,40 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>톡톡 시험 레슨</title>
-<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="톡톡">
 <meta name="theme-color" content="#4fb3e8">
-<link rel="apple-touch-icon" href="icon.png">
-<link rel="icon" href="icon.png">
+<title>톡톡</title>
+<meta name="robots" content="noindex">
+<meta name="mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="stylesheet" href="style.css?v=10">
 </head>
 <body>
 <div id="app" aria-live="polite"><p class="boot">톡톡을 여는 중…</p></div>
-<script src="lesson-data.js"></script>
-<script src="app.js?v=2"></script>
+<!-- 설정·학습 내용 (데이터) -->
+<script src="config.js?v=10"></script>
+<script src="content/list.js?v=10"></script>
+<script src="content/phrases.js?v=10"></script>
+<!-- 규칙 (화면 없음) -->
+<script src="engine/store.js?v=10"></script>
+<script src="engine/progress.js?v=10"></script>
+<script src="engine/lesson.js?v=10"></script>
+<!-- 기기 기능 -->
+<script src="platform/audio.js?v=10"></script>
+<!-- 화면 -->
+<script src="ui/dom.js?v=10"></script>
+<script src="ui/character.js?v=10"></script>
+<script src="ui/exercises.js?v=10"></script>
+<script src="ui/lesson.js?v=10"></script>
+<script src="ui/onboarding.js?v=10"></script>
+<script src="ui/home.js?v=10"></script>
+<script src="ui/done.js?v=10"></script>
+<script src="ui/adult.js?v=10"></script>
+<script src="app.js?v=10"></script>
 </body>
 </html>

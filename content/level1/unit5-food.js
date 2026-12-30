@@ -1,0 +1,51 @@
+// 레벨 1 · 5단원 「과일과 음식」
+// 고치는 법은 저장소의 README.md 「단원 추가·수정」을 보세요.
+Tok.content.addUnit(1, {
+  id: "L1U5",
+  title: "과일과 음식",
+  icon: "🍎",
+  words: [
+    { id: "apple", en: "apple", ko: "사과", pic: "🍎", accept: ["apple", "apples", "appel", "happle", "ample", "opal", "apo"] },
+    { id: "banana", en: "banana", ko: "바나나", pic: "🍌", accept: ["banana", "bananas", "banan", "nana", "bonana", "panama"] },
+    { id: "grapes", en: "grapes", ko: "포도", pic: "🍇", accept: ["grapes", "grape", "grapefruit", "great", "graves", "crepes", "gray"] },
+    { id: "strawberry", en: "strawberry", ko: "딸기", pic: "🍓", accept: ["strawberry", "strawberries", "straw berry", "stawberry", "strawbery"] },
+    { id: "watermelon", en: "watermelon", ko: "수박", pic: "🍉", accept: ["watermelon", "watermelons", "water melon", "wadermelon", "watermellon"] },
+    { id: "peach", en: "peach", ko: "복숭아", pic: "🍑", accept: ["peach", "peaches", "beach", "pitch", "peace", "pee", "teach", "peas"] },
+    { id: "lemon", en: "lemon", ko: "레몬", pic: "🍋", accept: ["lemon", "lemons", "lemmon", "lemonade", "leman", "demon", "lemin"] },
+    { id: "cherry", en: "cherry", ko: "체리", pic: "🍒", accept: ["cherry", "cherries", "sherry", "cheery", "jerry", "cheri", "kerry"] },
+    { id: "pear", en: "pear", ko: "배", pic: "🍐", accept: ["pear", "pears", "pair", "bear", "pare", "per", "peer", "where"] },
+    { id: "pineapple", en: "pineapple", ko: "파인애플", pic: "🍍", accept: ["pineapple", "pineapples", "pine apple", "pinapple", "pineappo"] },
+    { id: "orangefruit", en: "orange", ko: "오렌지", pic: "🍊", accept: ["orange", "oranges", "orang", "arrange", "orinj", "oran"] },
+    { id: "carrot", en: "carrot", ko: "당근", pic: "🥕", accept: ["carrot", "carrots", "carat", "karat", "parrot", "carry", "caret"] },
+    { id: "milk", en: "milk", ko: "우유", pic: "🥛", accept: ["milk", "milks", "mill", "mic", "melk", "nick", "mik"] },
+    { id: "water", en: "water", ko: "물", pic: "💧", accept: ["water", "waters", "walter", "wada", "wader", "what are", "warder"] },
+    { id: "bread", en: "bread", ko: "빵", pic: "🍞", accept: ["bread", "bred", "red", "breath", "brad", "brett", "braid"] },
+    { id: "egg", en: "egg", ko: "달걀", pic: "🥚", accept: ["egg", "eggs", "ek", "ag", "ig", "leg", "peg", "ag"] },
+    { id: "rice", en: "rice", ko: "밥", pic: "🍚", accept: ["rice", "rise", "race", "nice", "ice", "price", "wise", "lice"] },
+    { id: "cake", en: "cake", ko: "케이크", pic: "🍰", accept: ["cake", "cakes", "kate", "cape", "take", "kick", "cage"] },
+    { id: "cookie", en: "cookie", ko: "쿠키", pic: "🍪", accept: ["cookie", "cookies", "kooky", "cooky", "cooking", "hooky", "gookie"] },
+    { id: "pizza", en: "pizza", ko: "피자", pic: "🍕", accept: ["pizza", "pizzas", "peta", "pitta", "piza", "visa", "pita"] },
+    { id: "corn", en: "corn", ko: "옥수수", pic: "🌽", accept: ["corn", "con", "cone", "horn", "born", "korn", "coin"] },
+    { id: "cheese", en: "cheese", ko: "치즈", pic: "🧀", accept: ["cheese", "cheeses", "cheers", "chees", "jeez", "keys", "please"] },
+    { id: "icecream", en: "ice cream", ko: "아이스크림", pic: "🍦", accept: ["ice cream", "icecream", "i scream", "ice creams", "ice cream"] },
+    { id: "candy", en: "candy", ko: "사탕", pic: "🍬", accept: ["candy", "candies", "kandy", "andy", "sandy", "can de", "candi"] },
+    { id: "potato", en: "potato", ko: "감자", pic: "🥔", accept: ["potato", "potatoes", "pateto", "tato", "petito", "potado"] },
+    { id: "tomato", en: "tomato", ko: "토마토", pic: "🍅", accept: ["tomato", "tomatoes", "tomorrow", "tomado", "mato", "tomata"] },
+    { id: "onion", en: "onion", ko: "양파", pic: "🧅", accept: ["onion", "onions", "union", "onyx", "anion", "young", "onian"] },
+    { id: "mushroom", en: "mushroom", ko: "버섯", pic: "🍄", accept: ["mushroom", "mushrooms", "mush room", "bathroom", "washroom", "mush"] },
+    { id: "hamburger", en: "hamburger", ko: "햄버거", pic: "🍔", accept: ["hamburger", "hamburgers", "burger", "hamburg", "ham burger"] },
+    { id: "juice", en: "juice", ko: "주스", pic: "🧃", accept: ["juice", "juices", "use", "jews", "choose", "goose", "deuce", "just"] },
+    { id: "donut", en: "donut", ko: "도넛", pic: "🍩", accept: ["donut", "donuts", "doughnut", "doughnuts", "do not", "don't", "donna"] },
+    { id: "noodles", en: "noodles", ko: "국수", pic: "🍜", accept: ["noodles", "noodle", "needles", "poodles", "doodles", "nudos"] }
+  ],
+  lessons: [
+    { id: "L1U5-1", title: "맛있는 과일", new: ["apple", "banana", "grapes", "strawberry"], review: [], trace: "A" },
+    { id: "L1U5-2", title: "여름 과일", new: ["watermelon", "peach", "lemon", "cherry"], review: ["apple", "banana"], trace: "W" },
+    { id: "L1U5-3", title: "과일 바구니", new: ["pear", "pineapple", "orangefruit", "carrot"], review: ["grapes", "peach"], trace: "O" },
+    { id: "L1U5-4", title: "아침밥", new: ["milk", "water", "bread", "egg"], review: ["strawberry", "cherry", "lemon"], trace: "E" },
+    { id: "L1U5-5", title: "오늘 저녁", new: ["rice", "corn", "cheese", "pizza"], review: ["carrot", "milk", "bread"], trace: "R" },
+    { id: "L1U5-6", title: "간식 시간", new: ["cake", "cookie", "icecream", "candy"], review: ["egg", "water", "pizza", "pear"], trace: "K" },
+    { id: "L1U5-7", title: "채소 바구니", new: ["potato", "tomato", "onion", "mushroom"], review: ["carrot", "corn", "egg"], trace: "N" },
+    { id: "L1U5-8", title: "소풍 도시락", new: ["hamburger", "juice", "donut", "noodles"], review: ["apple", "cookie", "potato"], trace: "J" }
+  ]
+});

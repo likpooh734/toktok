@@ -1,0 +1,258 @@
+// 문제 유형별 화면. 각 함수는 (그릴 곳, 문제, ctx)를 받아 끝나면 결과를 돌려줍니다.
+// 결과: { ok, firstTry, scorable(정답률에 넣을지), listenOnly, skipped }
+window.Tok = window.Tok || {};
+Tok.ui = Tok.ui || {};
+{
+const D = Tok.ui.dom, { esc, $, $$, wait, icons } = D;
+const PH = () => Tok.content.phrases;
+const A = () => Tok.audio;
+
+const hearRow = (slow = true) => `<div class="hear-row"><button class="hear" data-act="hear">${icons.speaker}<span>듣기</span></button>${slow ? `<button class="hear slow" data-act="slow" aria-label="천천히 듣기">${icons.turtle}</button>` : ''}</div>`;
+function wireHear(root, text) {
+  const h = $(root, '[data-act=hear]'), s = $(root, '[data-act=slow]');
+  if (h) h.onclick = () => A().en(text);
+  if (s) s.onclick = () => A().en(text, true);
+}
+
+// ---------- 듣고 따라 말하기 ----------
+function say(host, step, ctx) {
+  return new Promise(resolve => {
+    const w = ctx.word(step.wordId);
+    const speak = () => !ctx.skipSpeak && A().speechOn();
+    const draw = () => {
+      const canSay = speak();
+      host.innerHTML = `<div class="stage">
+        <div class="pic"><div><div class="emo">${D.pic(w)}</div><div class="en">${esc(w.en)}</div><div class="ko">${esc(w.ko)}</div></div></div>
+        <div class="ctrl">
+          <div class="say" data-el="say">${canSay ? PH().sayPrompt : PH().listenPrompt}</div>
+          ${hearRow()}
+          ${canSay ? `<button class="mic" data-act="mic">${icons.mic}<span>따라 말하기</span></button>
+            <button class="linkish" data-act="cant">${esc(PH().cantSpeak)}</button>` : `<button class="next" data-act="next">다음</button>`}
+        </div></div>`;
+      wireHear(host, w.en);
+      const sayEl = $(host, '[data-el=say]');
+      if (!canSay) {
+        $(host, '[data-act=next]').onclick = () => resolve({ ok: true, scorable: false, listenOnly: true });
+        return;
+      }
+      const mic = $(host, '[data-act=mic]');
+      $(host, '[data-act=cant]').onclick = () => { ctx.setSkipSpeak(); resolve({ ok: true, scorable: false, skipped: true }); };
+      let attempt = 0;
+      mic.onclick = async () => {
+        attempt++;
+        A().stop();
+        mic.disabled = true; mic.classList.add('on'); mic.querySelector('span').textContent = '듣고 있어요…';
+        $$(host, '.hear').forEach(b => b.disabled = true);
+        sayEl.textContent = PH().sayIt(w.en);
+        const res = await A().listen({ record: ctx.setting('speech.record'), ms: ctx.setting('speech.listenMs') });
+        mic.classList.remove('on'); mic.querySelector('span').textContent = '따라 말하기';
+        const ok = Tok.engine.lesson.isMatch(w, res.heard);
+        ctx.log({ word: w.en, attempt, ...res, ok });
+        $$(host, '.hear').forEach(b => b.disabled = false);
+        if (!A().speechOn()) { // 권한·인터넷 문제 → 이 접속에선 듣기만
+          sayEl.textContent = A().offReason();
+          mic.remove(); $(host, '[data-act=cant]')?.remove();
+          const nx = document.createElement('button'); nx.className = 'next'; nx.textContent = '다음';
+          nx.onclick = () => resolve({ ok: true, scorable: false, listenOnly: true });
+          $(host, '.ctrl').appendChild(nx); return;
+        }
+        if (ctx.setting('speech.record') && !A().recConflict && !res.err) A().prepareRecorder();
+        if (ok) { resolve({ ok: true, firstTry: attempt === 1, scorable: false, said: true }); return; }
+        sayEl.textContent = PH().heardYou;
+        if (res.audio) { await wait(250); await A().play(res.audio); }
+        await wait(300);
+        await A().en(w.en);
+        if (attempt < ctx.setting('speech.maxTries')) { sayEl.textContent = '한 번 더 말해 볼까?'; mic.disabled = false; }
+        else resolve({ ok: false, scorable: false, said: true });
+      };
+    };
+    draw();
+    A().en(w.en);
+  });
+}
+
+// ---------- 듣고 그림 고르기 (그림 3개) ----------
+function pick(host, step, ctx) {
+  return new Promise(resolve => {
+    const w = ctx.word(step.wordId);
+    host.innerHTML = `<div class="quiz">
+      <div class="q"><span data-el="say">${PH().pickPrompt}</span>${hearRow()}</div>
+      <div class="opts">${step.opts.map(id => { const o = ctx.word(id); return `<button class="opt" data-id="${esc(id)}" aria-label="${esc(o.ko || o.en)}">${D.pic(o)}</button>`; }).join('')}</div></div>`;
+    wireHear(host, w.en);
+    A().en(w.en);
+    let tries = 0, solved = false;
+    $$(host, '.opt').forEach(b => b.onclick = () => {
+      if (solved || b.classList.contains('miss')) return; tries++;
+      if (b.dataset.id === w.id) {
+        solved = true; b.classList.add('good');
+        $$(host, '.opt').forEach(x => x !== b && x.classList.add('dim'));
+        ctx.stat(w.id, 'pick', tries === 1);
+        A().en(w.en).then(() => resolve({ ok: true, firstTry: tries === 1, scorable: true }));
+      } else if (step.oneShot) { // 레벨 찾기: 한 번만
+        solved = true; b.classList.add('miss'); $$(host, '.opt').forEach(x => x.dataset.id === w.id && x.classList.add('good'));
+        setTimeout(() => resolve({ ok: false, firstTry: false, scorable: true }), 700);
+      } else { b.classList.add('miss'); $(host, '[data-el=say]').textContent = D.vary(PH().tryAgain, 'try'); A().en(w.en); }
+    });
+  });
+}
+
+// ---------- 그림과 단어 짝 맞추기 (3~4쌍) ----------
+function match(host, step, ctx) {
+  return new Promise(resolve => {
+    const ids = step.wordIds.slice(0, 4);
+    const left = Tok.engine.lesson.shuffle(ids.slice()), right = Tok.engine.lesson.shuffle(ids.slice());
+    host.innerHTML = `<div class="quiz">
+      <div class="q"><span data-el="say">${PH().matchPrompt}</span></div>
+      <div class="pairs">
+        <div class="col">${left.map(id => `<button class="tile pic-tile" data-side="L" data-id="${esc(id)}" aria-label="${esc(ctx.word(id).ko)}">${D.pic(ctx.word(id))}</button>`).join('')}</div>
+        <div class="col">${right.map(id => `<button class="tile word-tile" data-side="R" data-id="${esc(id)}">${esc(ctx.word(id).en)}</button>`).join('')}</div>
+      </div></div>`;
+    let sel = { L: null, R: null }, done = 0, mistakes = 0;
+    $$(host, '.tile').forEach(t => t.onclick = () => {
+      if (t.classList.contains('done')) return;
+      const side = t.dataset.side;
+      if (side === 'R') A().en(ctx.word(t.dataset.id).en);
+      if (sel[side]) sel[side].classList.remove('sel');
+      sel[side] = t; t.classList.add('sel');
+      if (sel.L && sel.R) {
+        const a = sel.L, b = sel.R; sel = { L: null, R: null };
+        if (a.dataset.id === b.dataset.id) {
+          [a, b].forEach(x => { x.classList.remove('sel'); x.classList.add('done'); });
+          ctx.stat(a.dataset.id, 'pick', true);
+          if (++done === ids.length) setTimeout(() => resolve({ ok: true, firstTry: mistakes === 0, scorable: true }), 450);
+        } else {
+          mistakes++;
+          [a, b].forEach(x => { x.classList.remove('sel'); x.classList.add('miss'); setTimeout(() => x.classList.remove('miss'), 450); });
+          ctx.stat(a.dataset.id, 'pick', false);
+        }
+      }
+    });
+  });
+}
+
+// ---------- 알파벳 손가락 따라 쓰기 ----------
+function trace(host, step, ctx) {
+  return new Promise(resolve => {
+    const L = step.letter;
+    host.innerHTML = `<div class="quiz trace">
+      <div class="q"><span data-el="say">${esc(PH().tracePrompt(L))}</span>${hearRow(false)}</div>
+      <div class="trace-box"><canvas aria-label="${esc(L)} 따라 쓰기 칸"></canvas><div class="trace-fallback hide">${esc(L)}</div></div>
+      <div class="row-btns"><button class="mid soft" data-act="clear">지우기</button><button class="next" data-act="done" disabled>다 썼어요</button></div></div>`;
+    $(host, '[data-act=hear]').onclick = () => A().en(L);
+    A().en(L);
+    const cv = $(host, 'canvas'), box = $(host, '.trace-box');
+    const ctx2 = cv.getContext && cv.getContext('2d');
+    const doneBtn = $(host, '[data-act=done]');
+    const finish = () => resolve({ ok: true, firstTry: true, scorable: false });
+    doneBtn.onclick = finish;
+    if (!ctx2) { $(host, '.trace-fallback').classList.remove('hide'); cv.classList.add('hide'); doneBtn.disabled = false; return; }
+
+    const dpr = window.devicePixelRatio || 1;
+    const size = Math.max(220, Math.min(box.clientWidth || 360, (window.innerHeight || 700) * .47));
+    cv.style.width = cv.style.height = size + 'px';
+    cv.width = cv.height = Math.round(size * dpr);
+    ctx2.scale(dpr, dpr);
+    const font = `700 ${size * .78}px "Arial Rounded MT Bold","Helvetica Neue",Arial,sans-serif`;
+    // 글자 모양 점 뽑기(맞게 썼는지 보는 기준)
+    const off = document.createElement('canvas'); off.width = off.height = size;
+    const o = off.getContext('2d');
+    o.font = font; o.textAlign = 'center'; o.textBaseline = 'middle'; o.fillText(L, size / 2, size * .54);
+    const px = o.getImageData(0, 0, size, size).data; const target = [];
+    const stepPx = Math.max(4, Math.round(size / 45));
+    for (let y = 0; y < size; y += stepPx) for (let x = 0; x < size; x += stepPx) if (px[(y * size + x) * 4 + 3] > 128) target.push([x, y]);
+    const covered = new Uint8Array(target.length);
+    const brush = size * .085;
+    let drawn = 0, nearCount = 0;
+
+    function guide() {
+      ctx2.clearRect(0, 0, size, size);
+      ctx2.font = font; ctx2.textAlign = 'center'; ctx2.textBaseline = 'middle';
+      ctx2.fillStyle = 'rgba(79,179,232,.22)'; ctx2.fillText(L, size / 2, size * .54);
+      ctx2.setLineDash([6, 8]); ctx2.lineWidth = 3; ctx2.strokeStyle = 'rgba(47,151,209,.75)'; ctx2.strokeText(L, size / 2, size * .54); ctx2.setLineDash([]);
+    }
+    guide();
+    const score = () => {
+      const cov = covered.reduce((a, b) => a + b, 0) / Math.max(1, target.length);
+      const prec = drawn ? nearCount / drawn : 0;
+      return { cov, prec };
+    };
+    let last = null, ended = false;
+    const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * size / r.width, (e.clientY - r.top) * size / r.height]; };
+    const mark = ([x, y]) => {
+      drawn++; let near = false;
+      for (let i = 0; i < target.length; i++) {
+        const dx = target[i][0] - x, dy = target[i][1] - y;
+        if (dx * dx + dy * dy < brush * brush) { covered[i] = 1; near = true; }
+      }
+      if (near) nearCount++;
+    };
+    cv.style.touchAction = 'none';
+    cv.onpointerdown = e => { ctx.touch(); last = pos(e); mark(last); cv.setPointerCapture?.(e.pointerId); };
+    cv.onpointermove = e => {
+      if (!last) return; ctx.touch();
+      const p = pos(e);
+      ctx2.lineCap = 'round'; ctx2.lineJoin = 'round'; ctx2.lineWidth = size * .07; ctx2.strokeStyle = '#ff6b5b';
+      ctx2.beginPath(); ctx2.moveTo(last[0], last[1]); ctx2.lineTo(p[0], p[1]); ctx2.stroke();
+      mark(p); last = p;
+    };
+    cv.onpointerup = cv.onpointercancel = () => {
+      last = null; const { cov, prec } = score();
+      if (cov >= .4 && prec >= .5) doneBtn.disabled = false;
+      if (!ended && cov >= .62 && prec >= .5) {
+        ended = true; $(host, '[data-el=say]').textContent = '다 썼어! 멋지다!';
+        setTimeout(finish, 700);
+      }
+    };
+    $(host, '[data-act=clear]').onclick = () => { covered.fill(0); drawn = nearCount = 0; doneBtn.disabled = true; guide(); };
+  });
+}
+
+// ---------- 단어 블록으로 문장 만들기 (레벨 3용 틀) ----------
+function build(host, step, ctx) {
+  return new Promise(resolve => {
+    const s = step.sample;
+    const bank = Tok.engine.lesson.shuffle([...s.tokens, ...(s.extra || [])].map((t, i) => ({ t, i })));
+    host.innerHTML = `<div class="quiz">
+      <div class="q"><span data-el="say">${PH().buildPrompt}</span>${hearRow()}</div>
+      <div class="ko-hint">${esc(s.ko || '')}</div>
+      <div class="slots" data-el="ans"></div>
+      <div class="bank" data-el="bank">${bank.map(b => `<button class="block" data-i="${b.i}">${esc(b.t)}</button>`).join('')}</div>
+      <button class="next" data-act="check" disabled>확인</button></div>`;
+    wireHear(host, s.sentence);
+    A().en(s.sentence);
+    const ans = $(host, '[data-el=ans]'), bankEl = $(host, '[data-el=bank]'), chk = $(host, '[data-act=check]');
+    let tries = 0;
+    const update = () => { chk.disabled = !ans.children.length; };
+    $$(host, '.block').forEach(b => b.onclick = () => {
+      (b.parentElement === bankEl ? ans : bankEl).appendChild(b); update();
+    });
+    chk.onclick = () => {
+      tries++;
+      const got = [...ans.children].map(b => b.textContent).join(' ');
+      if (got === s.tokens.join(' ')) { chk.disabled = true; $$(host, '.block').forEach(b => b.disabled = true); ans.classList.add('good'); A().en(s.sentence).then(() => resolve({ ok: true, firstTry: tries === 1, scorable: true })); }
+      else if (step.oneShot) { chk.disabled = true; resolve({ ok: false, firstTry: false, scorable: true }); }
+      else { ans.classList.add('miss'); setTimeout(() => ans.classList.remove('miss'), 450); $(host, '[data-el=say]').textContent = D.vary(PH().tryAgain, 'try'); A().en(s.sentence); }
+    };
+  });
+}
+
+// ---------- 처음 소리 글자 고르기 (레벨 찾기·레벨 2용) ----------
+function letter(host, step, ctx) {
+  return new Promise(resolve => {
+    host.innerHTML = `<div class="quiz">
+      <div class="q"><span data-el="say">${PH().letterPrompt}</span>${hearRow()}</div>
+      <div class="pic small"><div class="emo">${D.pic(step)}</div></div>
+      <div class="opts">${step.opts.map(l => `<button class="opt letter" data-l="${esc(l)}">${esc(l)}</button>`).join('')}</div></div>`;
+    wireHear(host, step.word);
+    A().en(step.word);
+    let tries = 0, solved = false;
+    $$(host, '.opt').forEach(b => b.onclick = () => {
+      if (solved || b.classList.contains('miss')) return; tries++;
+      if (b.dataset.l === step.answer) { solved = true; b.classList.add('good'); A().en(step.word).then(() => resolve({ ok: true, firstTry: tries === 1, scorable: true })); }
+      else { b.classList.add('miss'); if (step.oneShot) { solved = true; setTimeout(() => resolve({ ok: false, firstTry: false, scorable: true }), 500); } }
+    });
+  });
+}
+
+Tok.ui.exercises = { say, pick, match, trace, build, letter };
+}

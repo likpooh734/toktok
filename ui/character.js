@@ -69,22 +69,60 @@ function tail(x, y, s) {
     <path d="M${p(1.18, -.8)}C${p(1.12, -1.2)} ${p(.62, -1.3)} ${p(.42, -1.0)}C${p(.55, -.78)} ${p(.9, -.66)} ${p(1.18, -.8)}z" fill="${CREAM}" ${sw(2.6)}/>`;
 }
 
-// 옷. a = { cx, hy, headR, neckY }
+// 옷. 자리마다 따로 그림: back(꼬리 앞, 몸 뒤) → body(몸 위, 머리 아래) → top(머리 위) → fx(맨 앞 반짝임)
+// a = { cx, hy, headR, neckY, by, brx, bry } (by·brx·bry는 몸 위치와 크기. 잠든 아기는 없음 → top만 그림)
+// 오래 할수록 화려하게. 한 벌에 색은 2~3가지, 반짝임은 14일 보상에만.
+const GOLD = '#ffd23f', ROSE = '#ff8fb8', ROSE2 = '#f0709f', NAVY = '#5b6fd8', NAVY2 = '#4557b8';
+const star5 = (x, y, r, fill = GOLD, line = 0) => {
+  let d = ''; for (let i = 0; i < 10; i++) { const t = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * .5 : r; d += `${i ? 'L' : 'M'}${f(x + Math.cos(t) * q)} ${f(y + Math.sin(t) * q)}`; }
+  return `<path d="${d}z" fill="${fill}" ${line ? sw(line) : ''}/>`;
+};
+const twinkle = (x, y, r, delay) => `<path class="tw" style="animation-delay:${delay}s" d="M${x} ${f(y - r)}Q${f(x + r * .16)} ${f(y - r * .16)} ${f(x + r)} ${y}Q${f(x + r * .16)} ${f(y + r * .16)} ${x} ${f(y + r)}Q${f(x - r * .16)} ${f(y + r * .16)} ${f(x - r)} ${y}Q${f(x - r * .16)} ${f(y - r * .16)} ${x} ${f(y - r)}z" fill="#ffe27a" stroke="#e0a21c" stroke-width="1.6" stroke-linejoin="round"/>`;
+const flower = (x, y, r, fill) => `<g ${sw(2.2)}>${[0, 1, 2, 3, 4].map(i => `<circle cx="${f(x + Math.cos(i * 1.2566 - 1.57) * r)}" cy="${f(y + Math.sin(i * 1.2566 - 1.57) * r)}" r="${f(r * .72)}" fill="${fill}"/>`).join('')}<circle cx="${f(x)}" cy="${f(y)}" r="${f(r * .62)}" fill="${GOLD}"/></g>`;
 const outfits = {
-  ribbon: a => `<g transform="translate(${f(a.cx + a.headR * .6)} ${f(a.hy - a.headR * .78)}) rotate(18) scale(${f(a.headR / 50)})"><path d="M0 0c-6-10-20-16-24-8s6 16 24 8zM0 0c6-10 20-16 24-8s-6 16-24 8z" fill="#ff5d7a" ${sw(2.6)}/><circle r="6" fill="#ff8fa3" ${sw(2.6)}/></g>`,
-  cap: a => {
-    const w = a.headR * .56, y = a.hy - a.headR * .8;
-    return `<g><path d="M${f(a.cx - w)} ${f(y)}a${f(w)} ${f(w * .82)} 0 0 1 ${f(w * 2)} 0z" fill="#ffd23f" ${sw()}/><path d="M${f(a.cx - w * .4)} ${f(y)}h${f(w * 2.1)}q4 7-5 9h${f(-w * 2)}z" fill="#3fa7e0" ${sw()}/><circle cx="${f(a.cx)}" cy="${f(y - w * .82)}" r="5" fill="#3fa7e0" ${sw(2.5)}/></g>`;
+  // 시작: 빨간 리본
+  ribbon: { top: a => `<g transform="translate(${f(a.cx + a.headR * .6)} ${f(a.hy - a.headR * .78)}) rotate(18) scale(${f(a.headR / 50)})"><path d="M0 0c-6-10-20-16-24-8s6 16 24 8zM0 0c6-10 20-16 24-8s-6 16-24 8z" fill="#ff5d7a" ${sw(2.6)}/><circle r="6" fill="#ff8fa3" ${sw(2.6)}/></g>` },
+  // 3일: 꽃 장식 노란 모자
+  cap: { top: a => {
+    const r = a.headR, x = a.cx, y = a.hy - r * .72;
+    return `<path d="M${f(x - r * .5)} ${f(y)}C${f(x - r * .56)} ${f(y - r * .98)} ${f(x + r * .56)} ${f(y - r * .98)} ${f(x + r * .5)} ${f(y)}z" fill="${GOLD}" ${sw()}/>
+      <path d="M${f(x - r * .84)} ${f(y + r * .04)}Q${x} ${f(y - r * .3)} ${f(x + r * .84)} ${f(y + r * .04)}Q${f(x + r * .8)} ${f(y + r * .2)} ${f(x + r * .6)} ${f(y + r * .13)}Q${x} ${f(y - r * .07)} ${f(x - r * .6)} ${f(y + r * .13)}Q${f(x - r * .8)} ${f(y + r * .2)} ${f(x - r * .84)} ${f(y + r * .04)}z" fill="#ffdf6b" ${sw()}/>
+      ${flower(x - r * .33, y - r * .11, r * .1, '#fff')}${flower(x + r * .33, y - r * .11, r * .1, '#fff')}${flower(x, y - r * .2, r * .13, ROSE)}`;
+  } },
+  // 7일: 별무늬 망토 (id는 예전 목도리 그대로 두어 이미 받은 기록이 이어짐)
+  scarf: {
+    back: a => {
+      const x = a.cx, t = a.by - a.bry * .95, b = a.by + a.bry * .92, w = a.brx, L = s => f(x + s * w);
+      return `<path d="M${L(-.6)} ${f(t)}C${L(-1.3)} ${f(a.by - a.bry * .3)} ${L(-1.75)} ${f(a.by + a.bry * .4)} ${L(-1.85)} ${f(b)}Q${L(-1.4)} ${f(b + 9)} ${L(-.95)} ${f(b - 1)}Q${L(-.5)} ${f(b + 9)} ${x} ${f(b - 1)}Q${L(.5)} ${f(b + 9)} ${L(.95)} ${f(b - 1)}Q${L(1.4)} ${f(b + 9)} ${L(1.85)} ${f(b)}C${L(1.75)} ${f(a.by + a.bry * .4)} ${L(1.3)} ${f(a.by - a.bry * .3)} ${L(.6)} ${f(t)}z" fill="${NAVY}" ${sw()}/>
+        <path d="M${L(-1.12)} ${f(b - 6)}Q${L(-1.12)} ${f(a.by)} ${L(-.8)} ${f(a.by - a.bry * .5)}M${L(1.12)} ${f(b - 6)}Q${L(1.12)} ${f(a.by)} ${L(.8)} ${f(a.by - a.bry * .5)}" stroke="${NAVY2}" stroke-width="3" fill="none" stroke-linecap="round"/>
+        ${[-1, 1].map(s => star5(x + s * w * 1.45, a.by + a.bry * .55, w * .17) + star5(x + s * w * 1.24, a.by + a.bry * .02, w * .12)).join('')}`;
+    },
+    body: a => {
+      const x = a.cx, w = a.headR * .7, y = a.neckY;
+      return `<path d="M${f(x - w)} ${f(y - 8)}Q${x} ${f(y + 9)} ${f(x + w)} ${f(y - 8)}L${f(x + w * .92)} ${f(y + 7)}Q${x} ${f(y + 24)} ${f(x - w * .92)} ${f(y + 7)}z" fill="${NAVY}" ${sw()}/>${star5(x, y + 12, a.headR * .2, GOLD, 2.6)}`;
+    }
   },
-  scarf: a => {
-    const w = a.headR * .72, y = a.neckY;
-    return `<g><rect x="${f(a.cx - w)}" y="${f(y - 9)}" width="${f(w * 2)}" height="18" rx="9" fill="#4cb782" ${sw()}/><path d="M${f(a.cx - w * .5)} ${f(y - 8)}v16M${f(a.cx)} ${f(y - 8)}v16M${f(a.cx + w * .5)} ${f(y - 8)}v16" stroke="#fff" stroke-width="6" opacity=".85"/><path d="M${f(a.cx - w * .55)} ${f(y + 4)}l-9 26h18z" fill="#4cb782" ${sw()}/></g>`;
-  },
-  crown: a => {
-    const w = a.headR * .4, y = a.hy - a.headR * .86;
-    return `<g><path d="M${f(a.cx - w)} ${f(y)}l-4-26l${f(w * .55)} 14l${f(w * .45 + 4)}-22l${f(w * .45 + 4)} 22l${f(w * .55)}-14l-4 26z" fill="#ffd23f" ${sw()}/><circle cx="${f(a.cx)}" cy="${f(y - 8)}" r="5" fill="#ff5d7a"/></g>`;
+  // 14일: 반짝 왕관과 드레스, 주위에 별
+  crown: {
+    body: a => {
+      const x = a.cx, w = a.brx, t = a.by - a.bry * .85, m = a.by - a.bry * .12, b = a.by + a.bry * .7, L = s => f(x + s * w);
+      const hem = [-1.42, -.94, -.47, 0, .47, .94, 1.42];
+      return `<path d="M${L(-.72)} ${f(t)}Q${L(-.98)} ${f(m - 6)} ${L(-.86)} ${f(m)}C${L(-1.1)} ${f(m + 10)} ${L(-1.35)} ${f(b - 14)} ${L(-1.42)} ${f(b)}${hem.slice(1).map((h, i) => `Q${L((h + hem[i]) / 2)} ${f(b + 13)} ${L(h)} ${f(b)}`).join('')}C${L(1.35)} ${f(b - 14)} ${L(1.1)} ${f(m + 10)} ${L(.86)} ${f(m)}Q${L(.98)} ${f(m - 6)} ${L(.72)} ${f(t)}z" fill="${ROSE}" ${sw()}/>
+        <path d="M${L(-.5)} ${f(m + 8)}Q${L(-.62)} ${f(b - 8)} ${L(-.7)} ${f(b + 1)}M${L(.5)} ${f(m + 8)}Q${L(.62)} ${f(b - 8)} ${L(.7)} ${f(b + 1)}M${x} ${f(m + 9)}V${f(b - 2)}" stroke="${ROSE2}" stroke-width="3" fill="none" stroke-linecap="round"/>
+        ${[-.95, -.3, .3, .95].map(s => `<circle cx="${L(s)}" cy="${f(b - 7)}" r="2.8" fill="#fff"/>`).join('')}
+        <path d="M${L(-.88)} ${f(m - 3)}Q${x} ${f(m + 9)} ${L(.88)} ${f(m - 3)}v7Q${x} ${f(m + 17)} ${L(-.88)} ${f(m + 4)}z" fill="${GOLD}" ${sw(2.4)}/>
+        ${[-1, 1].map(s => `<ellipse cx="${L(s * .86)}" cy="${f(t + 9)}" rx="${f(w * .27)}" ry="${f(w * .22)}" fill="#ffd3e3" ${sw(2.6)}/>`).join('')}`;
+    },
+    top: a => {
+      const r = a.headR, x = a.cx, y = a.hy - r * .74, w = r * .5, h = r * .56;
+      return `<path d="M${f(x - w)} ${f(y)}L${f(x - w * 1.16)} ${f(y - h * .74)}L${f(x - w * .52)} ${f(y - h * .4)}L${x} ${f(y - h * 1.08)}L${f(x + w * .52)} ${f(y - h * .4)}L${f(x + w * 1.16)} ${f(y - h * .74)}L${f(x + w)} ${f(y)}Q${x} ${f(y - r * .16)} ${f(x - w)} ${f(y)}z" fill="${GOLD}" ${sw()}/>
+        ${[[-1.16, -.76], [0, -1.1], [1.16, -.76]].map(([p, q]) => `<circle cx="${f(x + w * p)}" cy="${f(y + h * q)}" r="${f(r * .075)}" fill="#fff" ${sw(2.2)}/>`).join('')}
+        <path d="M${x} ${f(y - h * .66)}l${f(r * .1)} ${f(r * .13)}l${f(-r * .1)} ${f(r * .13)}l${f(-r * .1)} ${f(-r * .13)}z" fill="${ROSE2}" ${sw(2)}/>`;
+    },
+    fx: a => [[8, a.hy - a.headR * .72, 11, 0], [190, a.hy - a.headR * .9, 13, .5], [14, a.hy + a.headR * 1.0, 8, 1], [194, a.hy + a.headR * .22, 7, 1.3], [32, a.hy - a.headR * 1.22, 6, .8]].map(([x, y, r, d]) => twinkle(x, f(y), r, d)).join('')
   }
 };
+const wear = (outfit, part, a) => (outfit && outfits[outfit] && outfits[outfit][part] ? outfits[outfit][part](a) : '');
 
 const kinds = {
   fox({ stage = 1, outfit = null, mood = 'idle' }) {
@@ -98,7 +136,7 @@ const kinds = {
         <path d="M70 196c-14 0-22-6-24-12c10 6 22 8 34 4z" fill="${CREAM}" ${sw(2.6)}/>
         ${head(h, 'sleep')}
         <text x="140" y="116" font-size="24" fill="${INK}" font-family="sans-serif" opacity=".55">z</text><text x="158" y="96" font-size="17" fill="${INK}" font-family="sans-serif" opacity=".4">z</text>
-        ${outfit && outfits[outfit] ? outfits[outfit](anchor) : ''}`;
+        ${wear(outfit, 'top', anchor)}`;
     }
     const S = [null,
       { hy: 100, hr: 60, by: 174, brx: 34, bry: 29, tl: 52 },   // 아기: 머리가 아주 크고 몸은 작음
@@ -113,18 +151,20 @@ const kinds = {
       return `<g transform="rotate(${rot} ${f(x)} ${f(y)})"><ellipse cx="${f(x)}" cy="${f(y + 13)}" rx="9" ry="15" fill="${FUR}" ${sw()}/><ellipse cx="${f(x)}" cy="${f(y + 24)}" rx="7" ry="5.5" fill="${PAW}"/></g>`;
     };
     const legs = [-1, 1].map(s => `<ellipse cx="${f(cx + s * S.brx * .45)}" cy="${f(bottom - 3)}" rx="${11 + stage * 2}" ry="8.5" fill="${PAW}" ${sw()}/>`).join('');
-    const ruff = stage === 3 && outfit !== 'scarf' ? `<path d="M${cx - 26} ${f(S.hy + S.hr * .82)}l7 12l6-10l7 12l6-12l7 10l7-12" fill="${CREAM}" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/>` : '';
-    const anchor = { cx, hy: S.hy, headR: S.hr, neckY: S.hy + S.hr * .95 };
+    const ruff = stage === 3 && !outfits[outfit]?.body ? `<path d="M${cx - 26} ${f(S.hy + S.hr * .82)}l7 12l6-10l7 12l6-12l7 10l7-12" fill="${CREAM}" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/>` : '';
+    const anchor = { cx, hy: S.hy, headR: S.hr, neckY: S.hy + S.hr * .95, by: S.by, brx: S.brx, bry: S.bry };
     return `<ellipse cx="100" cy="${f(bottom + 6)}" rx="${f(S.brx * 1.6)}" ry="8" fill="rgba(0,0,0,.12)"/>
       ${tail(cx + S.brx * .45, S.by + S.bry * .45, S.tl)}
+      ${wear(outfit, 'back', anchor)}
       ${raise ? '' : arm(-1) + arm(1)}
       <ellipse cx="${cx}" cy="${S.by}" rx="${S.brx}" ry="${S.bry}" fill="${FUR}" ${sw()}/>
       <ellipse cx="${cx}" cy="${f(S.by + S.bry * .22)}" rx="${f(S.brx * .6)}" ry="${f(S.bry * .68)}" fill="${CREAM}"/>
       ${legs}
+      ${wear(outfit, 'body', anchor)}
       ${raise ? arm(-1) + arm(1) : ''}
       ${ruff}
       ${head({ cx, cy: S.hy, r: S.hr }, mood)}
-      ${outfit && outfits[outfit] ? outfits[outfit](anchor) : ''}`;
+      ${wear(outfit, 'top', anchor)}${wear(outfit, 'fx', anchor)}`;
   }
 };
 

@@ -38,6 +38,10 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:4px solid 
 .char-munch{animation:munch .35s ease-in-out 4}
 .char-grow{animation:grow .9s cubic-bezier(.3,1.6,.5,1)}
 .char .blink{animation:blink 4s infinite;transform-origin:center 40%;transform-box:fill-box}
+/* 14일 보상(왕관과 드레스) 둘레의 반짝이는 별 */
+.char .tw{transform-box:fill-box;transform-origin:center;animation:tw 1.8s ease-in-out infinite}
+@keyframes tw{0%,100%{transform:scale(1)}50%{transform:scale(.45);opacity:.5}}
+@media (prefers-reduced-motion:reduce){.char .tw{animation:none}}
 @keyframes bounce{50%{transform:translateY(-8px)}}
 @keyframes jump{40%{transform:translateY(-26px)}}
 @keyframes munch{50%{transform:scale(1.05,.95)}}

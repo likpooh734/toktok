@@ -15,9 +15,9 @@ Tok.config = {
     // 옷: 시작할 때 1벌, 연속 출석 목표를 채우면 1벌씩
     outfits: [
       { id: 'ribbon', name: '빨간 리본', unlock: { type: 'start' } },
-      { id: 'cap', name: '노란 모자', unlock: { type: 'streak', days: 3 } },
-      { id: 'scarf', name: '줄무늬 목도리', unlock: { type: 'streak', days: 7 } },
-      { id: 'crown', name: '반짝 왕관', unlock: { type: 'streak', days: 14 } }
+      { id: 'cap', name: '꽃 모자', unlock: { type: 'streak', days: 3 } },
+      { id: 'scarf', name: '별무늬 망토', unlock: { type: 'streak', days: 7 } },
+      { id: 'crown', name: '왕관과 드레스', unlock: { type: 'streak', days: 14 } }
     ]
   },
 

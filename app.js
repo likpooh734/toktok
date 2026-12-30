@@ -25,6 +25,7 @@ function applyTitle() {
 applyTitle();
 
 // ---------- 음성 인식·녹음 가능 여부 ----------
+const IN_KAKAO = /KAKAOTALK/i.test(navigator.userAgent);
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 let speechBlocked = '';   // 이번 접속에서 말하기를 끈 이유
 const speechOn = () => !!SR && navigator.onLine && !speechBlocked;
@@ -42,7 +43,38 @@ function pickVoice() {
 }
 if (window.speechSynthesis) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
 
-function speak(text) {
+// 미리 만든 「다정한 선생님」 목소리(audio/*.mp3). 못 틀면 아래 기기 목소리로 대신합니다.
+// <audio>로 틀면 일부 iOS에서 다음 음성 인식이 멈춘다는 신고가 있어 Web Audio로 틉니다.
+const CLIPS = { 'Good job!': 'good', 'Great!': 'great' };
+LESSON.words.forEach(w => { CLIPS[w.en] = w.id; });
+const clipData = {};
+for (const f of Object.values(CLIPS)) clipData[f] = fetch('audio/' + f + '.mp3?v=1').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).catch(() => null);
+let actx = null, clipSrc = null; const clipBuf = {};
+function unlockClips() { try { actx ||= new (window.AudioContext || window.webkitAudioContext)(); actx.resume().catch(() => {}); } catch {} }
+function hush() { window.speechSynthesis?.cancel?.(); try { clipSrc?.stop(); } catch {} clipSrc = null; }
+async function playClip(file, no) {
+  try {
+    if (!actx) return false;
+    if (actx.state !== 'running') await Promise.race([actx.resume(), wait(400)]);
+    if (actx.state !== 'running') return false;
+    if (!clipBuf[file]) { const d = await clipData[file]; if (!d) return false; clipBuf[file] = await actx.decodeAudioData(d.slice(0)); }
+    if (no !== speakNo) return true; // 그사이 다른 소리나 마이크가 시작됨
+    hush();
+    const src = clipSrc = actx.createBufferSource(); src.buffer = clipBuf[file]; src.connect(actx.destination);
+    await new Promise(res => { src.onended = res; setTimeout(res, src.buffer.duration * 1000 + 500); src.start(); });
+    return true;
+  } catch { return false; }
+}
+let speakNo = 0;
+async function speak(text) {
+  const no = ++speakNo, file = CLIPS[text];
+  if (file && await playClip(file, no)) return;
+  if (no === speakNo) await deviceSpeak(text);
+}
+let praiseNo = 0;
+const praise = () => speak(['Good job!', 'Great!'][praiseNo++ % 2]);
+
+function deviceSpeak(text) {
   if (window.speechSynthesis && window.SpeechSynthesisUtterance) {
     return new Promise(res => {
       try {
@@ -194,7 +226,7 @@ function render() {
 }
 
 function renderHome() {
-  const offNote = !SR ? '이 브라우저는 음성 인식이 없어요. 듣고 고르기만 해요.' : (!navigator.onLine ? '인터넷이 끊겨서 말하기는 쉬어요.' : (speechBlocked || ''));
+  const offNote = IN_KAKAO ? '카카오톡 안에서는 말하기가 안 될 수 있어요. 사파리로 열어 주세요.' : !SR ? '이 브라우저는 음성 인식이 없어요. 듣고 고르기만 해요.' : (!navigator.onLine ? '인터넷이 끊겨서 말하기는 쉬어요.' : (speechBlocked || ''));
   app.innerHTML = `
     <div class="home">
       ${buddySvg}
@@ -203,12 +235,15 @@ function renderHome() {
       <div class="stack-btn">
         <button class="big" id="go">레슨 시작</button>
         ${SR ? '<button class="mid" id="prep">마이크 준비하기</button>' : ''}
+        ${IN_KAKAO ? '<button class="mid" id="safari">사파리로 열기</button>' : ''}
       </div>
       <div class="note" id="note">${esc(offNote)}</div>
     </div>
     <button class="adult-link" id="adultBtn">어른</button>`;
-  app.querySelector('#go').onclick = () => { unlockAudio(); speak(' '); S = newLesson(); render(); };
+  app.querySelector('#go').onclick = () => { unlockAudio(); unlockClips(); deviceSpeak(' '); S = newLesson(); render(); };
   app.querySelector('#adultBtn').onclick = () => { S = { screen: 'lock' }; render(); };
+  const saf = app.querySelector('#safari');
+  if (saf) saf.onclick = () => { location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(location.origin + location.pathname); };
   const prep = app.querySelector('#prep');
   if (prep) prep.onclick = () => prepMic(prep);
 }
@@ -239,7 +274,7 @@ function topBar() {
   const pct = Math.round((S.i / S.steps.length) * 100);
   return `<div class="top"><button class="x" id="quit" aria-label="그만하기">×</button><div class="bar"><i style="width:${pct}%"></i></div></div>`;
 }
-function wireTop() { app.querySelector('#quit').onclick = () => { window.speechSynthesis?.cancel?.(); S = { screen: 'home' }; render(); }; }
+function wireTop() { app.querySelector('#quit').onclick = () => { speakNo++; hush(); S = { screen: 'home' }; render(); }; }
 function nextStep() { S.i++; render(); }
 
 function renderLearn(st) {
@@ -264,7 +299,7 @@ function renderLearn(st) {
   let attempt = 0;
   mic.onclick = async () => {
     attempt++;
-    window.speechSynthesis?.cancel?.();
+    speakNo++; hush();
     mic.disabled = true; hear.disabled = true; mic.classList.add('on');
     mic.querySelector('span').textContent = '듣고 있어요…';
     say.textContent = '"' + w.en + '" 말해 봐!';
@@ -287,7 +322,7 @@ function renderLearn(st) {
     }
     if (settings.record && !recConflict && !stream && !res.err) await getStream();
     if (ok) {
-      say.textContent = '잘했어! 👏';
+      say.textContent = '잘했어! 👏'; praise();
       next.classList.remove('hide'); mic.classList.add('hide'); hear.disabled = false;
       setTimeout(() => { if (S.steps?.[S.i] === st) nextStep(); }, 1600);
       return;
@@ -334,7 +369,8 @@ function renderDone() {
       <p style="font-size:16px;opacity:.85">(캐릭터 키우기는 다음 버전에서 붙여요)</p>
       <div class="stack-btn"><button class="big" id="again">한 번 더</button><button class="mid" id="home">처음으로</button></div>
     </div>`;
-  app.querySelector('#again').onclick = () => { unlockAudio(); S = newLesson(); render(); };
+  praise();
+  app.querySelector('#again').onclick = () => { unlockAudio(); unlockClips(); S = newLesson(); render(); };
   app.querySelector('#home').onclick = () => { S = { screen: 'home' }; render(); };
 }
 

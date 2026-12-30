@@ -4,4 +4,5 @@
 
 - `index.html`, `app.js`, `style.css`: 화면과 동작
 - `lesson-data.js`: 학습 내용
+- `audio/`: 원어민 음성(Qwen3-TTS로 생성, Apache-2.0)
 - 이름과 학습 기록은 기기 안(localStorage)에만 저장합니다. 음성 인식은 브라우저 기능을 쓰므로 말소리가 브라우저 제조사의 서버에서 처리될 수 있습니다.

@@ -25,7 +25,7 @@ Tok.content.artById = {
   'rd-bed': 'bed', 'rd-leg': 'leg', 'rd-web': 'web', 'rd-net': 'net', 'rd-lip': 'lip', 'rd-pin': 'pin',
   'rd-kid': 'kid', 'rd-dig': 'dig', 'rd-fox': 'fox', 'rd-pot': 'pot', 'rd-log': 'log', 'rd-hot': 'hot',
   'rd-bus': 'bus', 'rd-cup': 'cup', 'rd-nut': 'nut', 'rd-bug': 'bug', 's-hello': 'hello', 's-good-morning': 'good-morning',
-  's-good-night': 'good-night', 's-see-you-later': 'bus', 's-thank-you': 'thank-you', 's-i-am-sorry': 'sorry', 's-i-love-you': 'love', 's-help-me-please': 'help',
+  's-good-night': 'good-night', 's-see-you-later': 'see-you-later', 's-thank-you': 'thank-you', 's-i-am-sorry': 'sorry', 's-i-love-you': 'love', 's-help-me-please': 'help',
   's-i-like-apples': 'like-apple', 's-i-like-dogs': 'like-dog', 's-i-like-milk': 'like-milk', 's-i-like-pizza': 'like-pizza', 's-i-dont-like-onions': 'dont-like-onion', 's-i-dont-like-carrots': 'dont-like-carrot',
   's-i-dont-like-bugs': 'dont-like-bug', 's-i-dont-like-rain': 'dont-like-rain', 's-i-am-happy': 'happy', 's-i-am-sad': 'sad', 's-i-am-hungry': 'hungry', 's-i-am-sleepy': 'sleepy',
   's-i-am-hot': 'hot', 's-i-am-cold': 'cold', 's-i-am-angry': 'angry', 's-i-am-sick': 'sick', 's-i-see-a-cat': 'cat', 's-i-see-a-car': 'car',

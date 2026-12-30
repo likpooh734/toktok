@@ -1,11 +1,12 @@
 import { load, recognize } from './asr.js';
-import { judge } from './judge.js';
-import { listen } from './mic.js';
+import { judge } from './judge.js?v=3';
+import { listen } from './mic.js?v=3';
 const $ = id => document.getElementById(id);
 const WORDS = window.TOKTOK_LESSONS.level1Animals.words;
 const NAMES = WORDS.map(w => w.en);
 let cur = WORDS[0], ready = false, busy = false; const log = [];
 const player = new Audio();
+const AGAIN = '괜찮아요, 잘 못 들었어요. 버튼이 초록색이 되면 말해 주세요!';
 
 function play(name) {
   return new Promise(res => {
@@ -40,29 +41,31 @@ $('load').onclick = async () => {
   $('bar').hidden = true; show();
 };
 $('mic').onclick = async () => {
-  const w = cur; busy = true; show(); player.pause(); window.speechSynthesis?.cancel(); $('mic').classList.add('on'); $('say').textContent = '마이크를 켜는 중…';
+  const w = cur; busy = true; show(); player.pause(); window.speechSynthesis?.cancel(); $('mic').textContent = '잠깐만요…'; $('say').textContent = '아직이에요. 마이크를 켜고 있어요…';
   let praise = null;
   try {
-    const { audio, spoke } = await listen(() => { $('say').textContent = `"${w.en}" 말해 보세요!`; });
-    if (!spoke) { $('say').textContent = '소리가 작았어요. 한 번 더 말해 볼까요?'; add({ word: w.en, ok: false, best: '-', text: '(소리 없음)', ms: 0 }); }
+    const { audio, spoke, early } = await listen(() => { $('mic').classList.add('on'); $('mic').textContent = '🎤 지금 말해요!'; $('say').textContent = `지금이에요! "${w.en}"`; });
+    $('mic').classList.remove('on'); $('mic').textContent = '잠깐만요…';
+    if (!spoke) { $('say').textContent = AGAIN; add({ word: w.en, res: 'unsure', best: '-', text: early ? '(일찍 말함)' : '(소리 없음)', ms: 0 }); }
     else {
       $('say').textContent = '듣고 있어요…';
-      const r = await recognize(audio, NAMES), ok = judge(w.en, r), top = r.ranked[0];
-      add({ word: w.en, ok, best: `${top.word} ${top.score.toFixed(1)} (차이 ${(top.score - r.ranked[1].score).toFixed(1)})`, text: r.text || '(없음)', ms: r.ms });
-      $('say').textContent = ok ? '잘했어요! 👏' : '한 번 더 말해 볼까요?'; praise = ok ? 'good' : 'again';
+      const r = await recognize(audio, NAMES), res = judge(w.en, r), top = r.ranked[0];
+      add({ word: w.en, res, best: `${top.word} ${top.score.toFixed(1)} (차이 ${(top.score - r.ranked[1].score).toFixed(1)})`, text: (r.text || '(없음)') + (early ? ' (일찍 말함)' : ''), ms: r.ms });
+      $('say').textContent = { pass: '잘했어요! 👏', other: '한 번 더 말해 볼까요?', unsure: AGAIN }[res]; praise = { pass: 'good', other: 'again' }[res] || null;
     }
   } catch (e) {
     $('say').textContent = e.name === 'NotAllowedError' ? '마이크가 막혀 있어요. 설정에서 마이크를 허용해 주세요.' : '마이크를 쓰지 못했어요. (' + (e.name || e) + ')';
-    add({ word: w.en, ok: false, best: '-', text: '오류: ' + (e.name || e), ms: 0 });
+    add({ word: w.en, res: 'unsure', best: '-', text: '오류: ' + (e.name || e), ms: 0 });
   }
-  $('mic').classList.remove('on'); if (praise) await play(praise); busy = false; show();
+  $('mic').classList.remove('on'); $('mic').textContent = '🎤 따라 말하기'; if (praise) await play(praise); busy = false; show();
 };
 function add(x) {
-  log.push(x); const ok = log.filter(l => l.ok).length; $('sum').textContent = `${log.length}번 중 ${ok}번 통과`;
-  const tr = document.createElement('tr'); for (const c of [x.word, x.ok ? '통과' : '다시', x.best, x.text, x.ms ? (x.ms / 1000).toFixed(1) + '초' : '-']) { const td = document.createElement('td'); td.textContent = c; tr.append(td); } $('log').prepend(tr);
+  log.push(x); const heard = log.filter(l => l.res !== 'unsure'), ok = heard.filter(l => l.res === 'pass').length, miss = log.length - heard.length;
+  $('sum').textContent = `${heard.length}번 중 ${ok}번 통과` + (miss ? ` · 잘 못 들어 세지 않은 것 ${miss}번` : '');
+  const tr = document.createElement('tr'); for (const c of [x.word, { pass: '통과', other: '다른 단어', unsure: '다시 듣기' }[x.res], x.best, x.text, x.ms ? (x.ms / 1000).toFixed(1) + '초' : '-']) { const td = document.createElement('td'); td.textContent = c; tr.append(td); } $('log').prepend(tr);
 }
 $('copy').onclick = async () => {
-  const text = ['톡톡 음성 시험실', $('loadMsg').textContent, $('sum').textContent, '홈 화면 앱: ' + (navigator.standalone ? '예' : '아니오'), navigator.userAgent, ...log.map(l => [l.word, l.ok ? 'O' : 'X', l.best, l.text, l.ms].join('\t'))].join('\n');
+  const text = ['톡톡 음성 시험실', $('loadMsg').textContent, $('sum').textContent, '홈 화면 앱: ' + (navigator.standalone ? '예' : '아니오'), navigator.userAgent, ...log.map(l => [l.word, { pass: 'O', other: 'X', unsure: '-' }[l.res], l.best, l.text, l.ms].join('\t'))].join('\n');
   try { await navigator.clipboard.writeText(text); $('copyMsg').textContent = '복사했어요.'; } catch { $('copyMsg').textContent = '복사가 막혔어요. 화면을 캡처해 주세요.'; }
 };
 show();

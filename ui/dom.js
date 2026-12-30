@@ -60,15 +60,23 @@ function nm(name) {
 
 // 단어 그림: img(그림 파일)가 있으면 그 파일, 없으면 pic(이모지)
 function pic(w) {
-  const src = w && (w.img || Tok.content.artUrl(w.pic));
-  if (src) return `<img class="wimg" src="${esc(src)}" alt="${esc(w.ko || w.en)}" draggable="false">`;
+  const src = w && (w.img || Tok.content.artUrl(w.pic, w.id || w.wordId));
+  if (src) return `<img class="wimg" src="${esc(src)}" alt="${esc(w.ko || w.en || '')}" data-emo="${esc(w.pic || '')}" draggable="false">`;
   return esc(w?.pic || '❓');
 }
+
+// 화면에 쓰는 작은 그림(불꽃, 시계 등)
+function ic(emo) {
+  const src = Tok.content.artUrl(emo);
+  return src ? `<img class="wimg ic" src="${esc(src)}" alt="" data-emo="${esc(emo)}" draggable="false">` : esc(emo);
+}
+// 그림을 못 받으면(인터넷 끊김 등) 이모지로 대신
+document.addEventListener('error', e => { const t = e.target; if (t.matches?.('img[data-emo]') && t.dataset.emo) t.replaceWith(t.dataset.emo); }, true);
 
 function fmtTime(sec) {
   sec = Math.round(sec); const m = Math.floor(sec / 60), s = sec % 60;
   return m ? `${m}분 ${s}초` : `${s}초`;
 }
 
-Tok.ui.dom = { esc, wait, $, $$, vary, band, cheer, nm, pic, confirmSheet, fmtTime, icons: { speaker: speakerSvg, turtle: turtleSvg, mic: micSvg } };
+Tok.ui.dom = { esc, wait, $, $$, vary, band, cheer, nm, pic, ic, confirmSheet, fmtTime, icons: { speaker: speakerSvg, turtle: turtleSvg, mic: micSvg } };
 }

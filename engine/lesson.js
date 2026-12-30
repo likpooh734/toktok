@@ -111,9 +111,9 @@ const L = {
       spell(id) {
         const w = W(id), tokens = w.en.split('');
         const extra = shuffle('abdeghilmnopstu'.split('').filter(x => !tokens.includes(x)), rnd).slice(0, 1);
-        return { type: 'build', wordId: id, sample: { sentence: w.en, ko: w.ko, pic: w.pic, img: w.img, tokens, extra, spell: true } };
+        return { type: 'build', wordId: id, sample: { id, sentence: w.en, ko: w.ko, pic: w.pic, img: w.img, tokens, extra, spell: true } };
       },
-      build(id) { const w = W(id); return { type: 'build', wordId: id, sample: { sentence: w.en, ko: w.ko, pic: w.pic, img: w.img, tokens: w.tokens, extra: w.extra } }; },
+      build(id) { const w = W(id); return { type: 'build', wordId: id, sample: { id, sentence: w.en, ko: w.ko, pic: w.pic, img: w.img, tokens: w.tokens, extra: w.extra } }; },
       fill(id) {
         const last = x => W(x).tokens.at(-1), group = unit.lessons.find(l => l.new.includes(id)).new;
         return { type: 'fill', wordId: id, answer: last(id), opts: shuffle([last(id), ...shuffle(group.filter(x => x !== id), rnd).slice(0, 2).map(last)], rnd) };

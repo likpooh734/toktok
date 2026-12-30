@@ -14,7 +14,7 @@ Tok.content.addUnit(2, {
     {id: "ph-foot", en: "foot", ko: "발", pic: "🦶", letter: "F", sound: "프", accept: ["foot", "feet", "food", "put", "fud", "full"]},
     {id: "ph-gift", en: "gift", ko: "선물", pic: "🎁", letter: "G", sound: "그", accept: ["gift", "gifts", "give", "kift", "lift", "get"]},
     {id: "ph-hat", en: "hat", ko: "모자", pic: "👒", letter: "H", sound: "흐", accept: ["hat", "hats", "hot", "head", "had", "heart", "cat"]},
-    {id: "ph-igloo", en: "igloo", ko: "이글루", img: "img/igloo.svg", letter: "I", sound: "이", accept: ["igloo", "igloos", "iglu", "eagle", "glue"]},
+    {id: "ph-igloo", en: "igloo", ko: "이글루", letter: "I", sound: "이", accept: ["igloo", "igloos", "iglu", "eagle", "glue"]},
     {id: "ph-jeans", en: "jeans", ko: "청바지", pic: "👖", letter: "J", sound: "즈", accept: ["jeans", "jean", "genes", "gene", "jins", "teens"]},
     {id: "ph-key", en: "key", ko: "열쇠", pic: "🔑", letter: "K", sound: "크", accept: ["key", "keys", "ki", "kee", "tea", "he", "p"]},
     {id: "ph-leaf", en: "leaf", ko: "나뭇잎", pic: "🍃", letter: "L", sound: "르", accept: ["leaf", "leaves", "leave", "leap", "live", "reef", "lift"]}

@@ -44,7 +44,7 @@ Tok.ui.adult = function (app) {
       <div><b>${P().streakNow(st)}일</b>연속 출석 (최고 ${st.streak.best}일)</div>
       <div><b>${esc(D.fmtTime(st.days[P().dayKey()]?.seconds || 0))}</b>오늘 학습 시간</div>
       <div><b>${st.history.length}개</b>끝낸 레슨</div>
-      <div><b>🍎 ${st.character.food}</b>${esc(st.character.name)} · ${esc(cfg.character.stageNames[P().stage(st.character.food, cfg)])}</div>
+      <div><b>${D.ic('🍎')} ${st.character.food}</b>${esc(st.character.name)} · ${esc(cfg.character.stageNames[P().stage(st.character.food, cfg)])}</div>
     </div>
 
     <h3>날짜별 기록</h3>

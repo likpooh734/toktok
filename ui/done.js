@@ -24,12 +24,12 @@ Tok.ui.done = async function (app, plan, run) {
     ${Tok.ui.character({ stage: stageBefore, outfit: ch.wearing, mood: 'cheer', anim: 'jump' })}
     <h2>레슨 끝!</h2>
     <div class="cards">
-      <div class="card c-food"><small>먹이</small><b>${out.food ? '🍎 ×1' : '내일 또!'}</b></div>
+      <div class="card c-food"><small>먹이</small><b>${out.food ? D.ic('🍎') + ' ×1' : '내일 또!'}</b></div>
       <div class="card c-acc"><small>정답률</small><b>${acc}%</b></div>
       <div class="card c-time"><small>걸린 시간</small><b>${esc(D.fmtTime(run.seconds))}</b></div>
     </div>
     ${out.food ? '' : '<p class="soft-p">오늘 10분을 다 써서 먹이는 내일 받을 수 있어요.</p>'}
-    <button class="big" data-act="next">${out.food ? '먹이 주기 🍎' : '계속'}</button></div>`;
+    <button class="big" data-act="next">${out.food ? '먹이 주기 ' + D.ic('🍎') : '계속'}</button></div>`;
   D.cheer('good', acc >= 80 ? '레슨 끝! 정말 잘했어!' : '레슨 끝! 끝까지 해냈어!', acc >= 80 ? Tok.content.phrases.doneEn.great : Tok.content.phrases.doneEn.did);
   await tap(app, '[data-act=next]');
 
@@ -37,7 +37,7 @@ Tok.ui.done = async function (app, plan, run) {
   if (out.food) {
     const after = P().stage(ch.food, cfg);
     app.innerHTML = `<div class="done feed">
-      <div class="feed-stage"><span class="apple">🍎</span>${Tok.ui.character({ stage: stageBefore, outfit: ch.wearing, mood: 'idle' })}</div>
+      <div class="feed-stage"><span class="apple">${D.ic('🍎')}</span>${Tok.ui.character({ stage: stageBefore, outfit: ch.wearing, mood: 'idle' })}</div>
       <h2 data-el="t">냠냠!</h2><p class="soft-p" data-el="s"></p>
       <button class="big hide" data-act="next">계속</button></div>`;
     const stageEl = $(app, '.feed-stage');
@@ -64,7 +64,7 @@ Tok.ui.done = async function (app, plan, run) {
     const goals = cfg.streak.goals;
     const newO = out.newOutfits.map(id => cfg.character.outfits.find(o => o.id === id)).filter(Boolean);
     app.innerHTML = `<div class="done streak">
-      <div class="big-flame">🔥</div>
+      <div class="big-flame">${D.ic('🔥')}</div>
       <h2>${out.streak}일 연속!</h2>
       <div class="goals">${goals.map(g => `<div class="goal ${out.streak >= g ? 'hit' : ''}"><b>${g}</b><small>일</small></div>`).join('')}</div>
       ${newO.length ? `<div class="gift">${Tok.ui.character({ stage: P().stage(ch.food, cfg), outfit: newO[0].id, mood: 'cheer', anim: 'bounce' })}<p>새 옷을 받았어요: <b>${esc(newO.map(o => o.name).join(', '))}</b></p></div>` : `<p class="soft-p">${P().nextGoal(st, cfg) ? `${P().nextGoal(st, cfg)}일이 되면 새 옷을 받아요!` : '대단해!'}</p>`}

@@ -20,7 +20,7 @@
 
 ## 그림
 
-`img/words/`의 그림은 이 앱을 위해 직접 그린 것입니다. 그림을 더하려면 파일을 넣고 `content/art.js`에 이모지와 파일 이름을 적습니다.
+`img/words/`의 그림은 이 앱을 위해 직접 그린 것입니다. 그림을 더하려면 파일을 넣고, 단어 id와 이모지를 파일 이름에 짝지은 `art-map.json`으로 `node tools/make-art.js art-map.json`을 실행합니다(`content/art.js`가 다시 만들어집니다).
 
 ## 자연스러운 목소리
 

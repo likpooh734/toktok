@@ -229,6 +229,8 @@ td.ok{color:#1f9a57;font-weight:700}td.no{color:#d2483a;font-weight:700}
 @media(max-width:600px){table{font-size:13px}.cards b{font-size:22px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .wimg{width:1em;height:1em;object-fit:contain;vertical-align:middle;pointer-events:none}
+.wimg.ic{width:1.3em;height:1.3em;margin:-.15em 0}
+.big-flame .wimg.ic,.feed-stage .wimg.ic{width:1.1em;height:1.1em}
 .wordlist .wimg{width:1.3em;height:1.3em}
 .problems{color:#d2483a;margin:6px 0;padding-left:20px}
 
@@ -292,6 +294,6 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 .linkish{background:rgb(0 0 0/.18);border-radius:16px;justify-self:center;padding:6px 20px}
 .adult-link{background:rgb(0 0 0/.18);border-radius:14px;color:#fff;padding:8px 14px}
 /* 직접 그린 그림은 여백이 있어 이모지보다 조금 크게 */
-.pic .wimg{width:1.25em;height:1.25em;margin:-.1em 0}
+.pic .wimg{width:1.25em;height:1.25em;margin:-.1em 0 0}
 .opt .wimg{width:1.4em;height:1.4em;max-width:92%}
 .pic-tile .wimg,.mini-pic .wimg{width:1.3em;height:1.3em;margin:-.15em 0}

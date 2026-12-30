@@ -11,6 +11,7 @@ Tok.ui.runLesson = async function (app, plan, opts = {}) {
   const state = Tok.state, cfg = Tok.config;
   const run = { i: 0, combo: 0, bestCombo: 0, correct: 0, total: 0, sayTry: 0, sayOk: 0, skipSpeak: false, seconds: 0, quit: false };
   const startedWithTime = P().remainingSeconds(state, cfg) > 0;
+  Tok.content.preloadArt(plan.steps);
   let lastTouch = Date.now();
   const touch = () => { lastTouch = Date.now(); };
   app.addEventListener('pointerdown', touch, true);
@@ -31,7 +32,7 @@ Tok.ui.runLesson = async function (app, plan, opts = {}) {
     fill.style.width = Math.round(run.i / plan.steps.length * 100) + '%';
     const hot = run.combo >= cfg.praise.comboAt;
     bar.classList.toggle('hot', hot);
-    badge.classList.toggle('hide', !hot); badge.textContent = `🔥 ${run.combo}`;
+    badge.classList.toggle('hide', !hot); badge.innerHTML = `${D.ic('🔥')} ${run.combo}`;
   };
   let quitP = null; const quitted = new Promise(r => { quitP = () => r(null); });
   $(app, '[data-act=quit]').onclick = async () => {

@@ -76,9 +76,9 @@ async function questions(app) {
   // 1. 영어 아는 정도
   shell(app, 1, `${charLine(1, '영어를 얼마나 알아?', 'idle', '')}
     <div class="choices">
-      <button class="choice" data-opt="none">🌱 처음이에요</button>
-      <button class="choice" data-opt="some">🔤 알파벳을 알아요</button>
-      <button class="choice" data-opt="words">🐶 쉬운 단어도 알아요</button>
+      <button class="choice" data-opt="none">${D.ic('🌱')} 처음이에요</button>
+      <button class="choice" data-opt="some">${D.ic('🔤')} 알파벳을 알아요</button>
+      <button class="choice" data-opt="words">${D.ic('🐶')} 쉬운 단어도 알아요</button>
     </div>`);
   Tok.audio.ko('영어를 얼마나 알아?');
   prof.knows = await choose(app);
@@ -87,8 +87,8 @@ async function questions(app) {
   // 2. 시작 방법
   shell(app, 2, `${charLine(1, '어디서부터 시작할까?', 'idle', '')}
     <div class="choices">
-      <button class="choice" data-opt="basic">🧱 기초부터 시작</button>
-      <button class="choice" data-opt="test">🔍 내 레벨 찾기 <small>추천</small></button>
+      <button class="choice" data-opt="basic">${D.ic('🧱')} 기초부터 시작</button>
+      <button class="choice" data-opt="test">${D.ic('🔍')} 내 레벨 찾기 <small>추천</small></button>
     </div>`);
   Tok.audio.ko('어디서부터 시작할까?');
   prof.start = await choose(app);
@@ -137,7 +137,7 @@ async function micStep(app) {
   if (Tok.audio.hasRecognition) {
     shell(app, 0, `${charLine(1, '말하기 놀이를 하려면 마이크가 필요해요.', 'idle', '')}
       <p class="onb-note">어른이 눌러 주세요. 허용 창이 뜨면 「허용」을 눌러 주세요. 허용하면 화면이 한 번 새로 열릴 수 있어요.</p>
-      <div class="stack-btn"><button class="big" data-act="mic">🎤 마이크 준비하기</button><button class="mid soft" data-act="skip">나중에 할게요</button></div>
+      <div class="stack-btn"><button class="big" data-act="mic">${D.ic('🎤')} 마이크 준비하기</button><button class="mid soft" data-act="skip">나중에 할게요</button></div>
       <div class="note" data-el="note"></div>`);
     await new Promise(r => {
       $(app, '[data-act=skip]').onclick = r;

@@ -1,0 +1,7 @@
+// 너그러운 판정: 레슨 단어 중 목표 단어가 가장 가깝고, 2등과 차이가 나면 통과.
+// 기준값은 합성 목소리로 맞춘 것이라, 실제 아이 목소리 기록을 보고 다시 조정해야 합니다.
+export const MIN_SCORE = -13, MIN_MARGIN = 2.5;
+export function judge(target, r) {
+  const [a, b] = r.ranked;
+  return a.word === target && a.score > MIN_SCORE && a.score - b.score >= MIN_MARGIN;
+}

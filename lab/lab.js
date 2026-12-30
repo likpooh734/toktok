@@ -10,7 +10,7 @@ const player = new Audio();
 function play(name) {
   return new Promise(res => {
     const fin = () => { clearTimeout(t); res(); }; const t = setTimeout(fin, 4000);
-    player.onended = player.onerror = fin; player.src = 'audio/' + name + '.mp3'; player.play().catch(fin);
+    player.onended = player.onerror = fin; player.src = 'audio/' + name + '.mp3?v=2'; player.play().catch(fin);
   });
 }
 function oldVoice(text) {

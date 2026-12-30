@@ -7,6 +7,6 @@
 | `model/*.onnx` | @moonshine-ai/moonshine-js 0.1.29 (Moonshine tiny 영어) | MIT |
 | `lib/ort*` | onnxruntime-web 1.31.1 | MIT |
 | `lib/llama-tokenizer.js` | llama-tokenizer-js | MIT |
-| `audio/*.mp3` | Kokoro v1.0(목소리 af_heart)으로 생성 | Apache-2.0 |
+| `audio/*.mp3` | Qwen3-TTS 1.7B VoiceDesign(다정한 선생님 목소리)으로 생성 | Apache-2.0 |
 
 판정 기준(`judge.js`)은 합성 목소리로 맞춘 임시값입니다.

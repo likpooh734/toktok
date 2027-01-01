@@ -21,7 +21,7 @@ Tok.ui.done = async function (app, plan, run) {
   // 1. 축하 + 결과 카드
   app.innerHTML = `<div class="done">
     <div class="confetti" aria-hidden="true">${Array.from({ length: 18 }, (_, i) => `<i style="--i:${i}"></i>`).join('')}</div>
-    ${Tok.ui.character({ stage: stageBefore, outfit: ch.wearing, mood: 'cheer', anim: 'jump' })}
+    ${Tok.ui.character({ stage: stageBefore, outfit: ch.wearing, anim: 'jump' })}
     <h2>레슨 끝!</h2>
     <div class="cards">
       <div class="card c-food"><small>먹이</small><b>${out.food ? D.ic('🍎') + ' ×1' : '내일 또!'}</b></div>
@@ -37,21 +37,22 @@ Tok.ui.done = async function (app, plan, run) {
   if (out.food) {
     const after = P().stage(ch.food, cfg);
     app.innerHTML = `<div class="done feed">
-      <div class="feed-stage"><span class="apple">${D.ic('🍎')}</span>${Tok.ui.character({ stage: stageBefore, outfit: ch.wearing, mood: 'idle' })}</div>
+      <div class="feed-stage"><span class="apple">${D.ic('🍎')}</span>${Tok.ui.character({ stage: stageBefore, outfit: ch.wearing })}</div>
       <h2 data-el="t">냠냠!</h2><p class="soft-p" data-el="s"></p>
       <button class="big hide" data-act="next">계속</button></div>`;
+    if (out.grew) Tok.ui.character.preload({ stage: after, outfit: ch.wearing });
     const stageEl = $(app, '.feed-stage');
     await wait(50); stageEl.classList.add('go');
     await wait(900);
-    stageEl.querySelector('svg').outerHTML = Tok.ui.character({ stage: stageBefore, outfit: ch.wearing, mood: 'eat', anim: 'munch' });
+    stageEl.querySelector('.char').outerHTML = Tok.ui.character({ stage: stageBefore, outfit: ch.wearing, anim: 'munch' });
     await Promise.all([D.cheer('good', '냠냠!', Tok.content.phrases.doneEn.yummy), wait(1300)]);
     if (out.grew) {
-      stageEl.querySelector('svg').outerHTML = Tok.ui.character({ stage: after, outfit: ch.wearing, mood: 'cheer', anim: 'grow' });
+      stageEl.querySelector('.char').outerHTML = Tok.ui.character({ stage: after, outfit: ch.wearing, anim: 'grow' });
       $(app, '[data-el=t]').textContent = '쑥 자랐어!';
       $(app, '[data-el=s]').textContent = `${D.nm(ch.name)}가 ${cfg.character.stageNames[after]} 모습이 됐어요!`;
       D.cheer('good', `쑥 자랐어! ${D.nm(ch.name)}가 ${cfg.character.stageNames[after]} 모습이 됐어요!`, Tok.content.phrases.doneEn.grew);
     } else {
-      stageEl.querySelector('svg').outerHTML = Tok.ui.character({ stage: after, outfit: ch.wearing, mood: 'happy', anim: 'bounce' });
+      stageEl.querySelector('.char').outerHTML = Tok.ui.character({ stage: after, outfit: ch.wearing, anim: 'bounce' });
       const left = P().toNextStage(ch.food, cfg);
       $(app, '[data-el=s]').textContent = left != null ? `다음 성장까지 먹이 ${left}개!` : '배불러! 고마워!';
     }
@@ -67,7 +68,7 @@ Tok.ui.done = async function (app, plan, run) {
       <div class="big-flame">${D.ic('🔥')}</div>
       <h2>${out.streak}일 연속!</h2>
       <div class="goals">${goals.map(g => `<div class="goal ${out.streak >= g ? 'hit' : ''}"><b>${g}</b><small>일</small></div>`).join('')}</div>
-      ${newO.length ? `<div class="gift">${Tok.ui.character({ stage: P().stage(ch.food, cfg), outfit: newO[0].id, mood: 'cheer', anim: 'bounce' })}<p>새 옷을 받았어요: <b>${esc(newO.map(o => o.name).join(', '))}</b></p></div>` : `<p class="soft-p">${P().nextGoal(st, cfg) ? `${P().nextGoal(st, cfg)}일이 되면 새 옷을 받아요!` : '대단해!'}</p>`}
+      ${newO.length ? `<div class="gift">${Tok.ui.character({ stage: P().stage(ch.food, cfg), outfit: newO[0].id, anim: 'bounce' })}<p>새 옷을 받았어요: <b>${esc(newO.map(o => o.name).join(', '))}</b></p></div>` : `<p class="soft-p">${P().nextGoal(st, cfg) ? `${P().nextGoal(st, cfg)}일이 되면 새 옷을 받아요!` : '대단해!'}</p>`}
       <div class="stack-btn">${newO.length ? '<button class="big" data-act="wear">입혀 볼래!</button><button class="mid" data-act="next">나중에</button>' : '<button class="big" data-act="next">계속</button>'}</div></div>`;
     D.cheer('good', `${out.streak}일 연속! 불꽃이 켜졌어!`, goals.includes(out.streak) ? `${out.streak} days in a row!` : Tok.content.phrases.doneEn.fire);
     await new Promise(r => {

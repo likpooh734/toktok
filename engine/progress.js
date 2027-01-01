@@ -44,9 +44,9 @@ const P = {
   attendedToday(state, now) { return state.streak.lastDay === dayKey(now); },
 
   stage(food, cfg) {
-    const g = cfg.character.growAt; let s = 1;   // 1 = 아기(알에서 깨어난 뒤)
+    const g = cfg.character.growAt; let s = 1;   // 1 = 아기
     for (const n of g) if (food >= n) s++;
-    return Math.min(s, 3); // 1 ~ 3 (0 = 잠든 모습은 첫 실행 화면에서만)
+    return Math.min(s, 3); // 1 ~ 3
   },
   // 다음 단계까지 남은 먹이
   toNextStage(food, cfg) {

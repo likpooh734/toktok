@@ -33,7 +33,7 @@ Tok.content.phrases = {
   moveOn: '괜찮아, 다음으로 가자!',
   // 캐릭터 한마디
   // 이름 뒤 조사는 Tok.ui.dom.nm(이름)으로 붙임 (단풍 → 단풍이가)
-  hello: name => name ? `안녕! 나 ${name}야!` : '안녕! 나는 너랑 영어 놀이를 할 아기 여우야!',
+  hello: '안녕!',
   homeGreet: [
     name => `${name}가 너를 기다렸어!`,
     name => `오늘도 같이 놀자!`,
@@ -55,7 +55,7 @@ Tok.content.phrases = {
 // 첫 실행 안내 음성(한국어). 화면 글자 → 읽을 말과 소리 파일. 파일이 없으면 기기 목소리로 읽음
 // 이름처럼 바뀌는 말은 소리에 넣지 않음
 Tok.content.koClips = {
-  '안녕! 나는 너랑 영어 놀이를 할 아기 여우야!': 'ko-hello',
+  '안녕!': 'ko-hi',
   '질문 3개만 할게요!': 'ko-three',
   '영어를 얼마나 알아?': 'ko-q-know',
   '좋아, 처음부터 천천히 하자!': 'ko-know-none',

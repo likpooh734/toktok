@@ -306,7 +306,7 @@ function word(host, step, ctx) {
     const w = ctx.word(step.wordId);
     host.innerHTML = `<div class="quiz">
       <div class="q"><span data-el="say">${step.mean ? PH().meanPrompt : PH().wordPrompt}</span>${step.mean ? '' : hearRow()}</div>
-      ${step.mean ? `<div class="mean">${Tok.ui.character({ stage: Tok.engine.progress.stage(Tok.state.character.food, Tok.config), outfit: Tok.state.character.wearing, mood: 'idle' })}<div class="mean-b">${esc(w.ko)}</div></div>` : ''}
+      ${step.mean ? `<div class="mean">${Tok.ui.character({ stage: Tok.engine.progress.stage(Tok.state.character.food, Tok.config), outfit: Tok.state.character.wearing })}<div class="mean-b">${esc(w.ko)}</div></div>` : ''}
       <div class="word-opts">${step.opts.map(id => `<button class="opt word" data-id="${esc(id)}">${esc(ctx.word(id).en)}</button>`).join('')}</div></div>`;
     wireHear(host, w.en);
     if (!step.mean) A().en(w.en);

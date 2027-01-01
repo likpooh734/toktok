@@ -12,7 +12,7 @@ function blank() {
     schema: SCHEMA,
     createdAt: Date.now(),
     profile: { onboarded: false, knows: null, start: null, placementLevel: null, level: 1, micOk: false },
-    character: { name: '', food: 0, outfits: [], wearing: null },
+    character: { cat: null, name: '', food: 0, outfits: [], wearing: null },
     lessons: {},        // 레슨 id → { count, bestAcc, lastAt }
     days: {},           // 'YYYY-MM-DD' → { seconds, lessons, food, correct, total }
     streak: { current: 0, best: 0, lastDay: null, goalsHit: [] },

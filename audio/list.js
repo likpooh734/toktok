@@ -221,7 +221,7 @@ Tok.content.sounds = {
  "3 days in a row!": "say-3-days-in-a-row.mp3",
  "7 days in a row!": "say-7-days-in-a-row.mp3",
  "14 days in a row!": "say-14-days-in-a-row.mp3",
- "안녕! 나는 너랑 영어 놀이를 할 아기 여우야!": "ko-hello.mp3",
+ "안녕!": "ko-hi.mp3",
  "질문 3개만 할게요!": "ko-three.mp3",
  "영어를 얼마나 알아?": "ko-q-know.mp3",
  "좋아, 처음부터 천천히 하자!": "ko-know-none.mp3",

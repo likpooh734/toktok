@@ -31,14 +31,17 @@ Tok.ui.home = function (app) {
     </div>
     <div class="talk home-char">
       <div class="bubble">${esc(greet)}</div>
-      ${Tok.ui.character({ stage, outfit: ch.wearing, mood: remain > 0 ? 'happy' : 'idle', anim: 'bounce', label: ch.name })}
+      ${Tok.ui.character({ stage, outfit: ch.wearing, anim: 'bounce', label: ch.name })}
       <div class="char-name">${esc(ch.name)} <small>${esc(cfg.character.stageNames[stage])}</small></div>
-      <div class="char-sub">${D.ic('🍎')} ${ch.food}개 먹음${toNext != null ? ` · 다음 성장까지 ${toNext}개` : ' · 다 자랐어요!'}</div>
     </div>
+    <div class="home-info">
+    <div class="char-sub">${D.ic('🍎')} ${ch.food}개 먹음${toNext != null ? ` · 다음 성장까지 ${toNext}개` : ' · 다 자랐어요!'}</div>
     ${unit ? `<div class="unit">
       <small>레벨 ${found.level}</small><div class="unit-t">${D.ic(unit.icon || '')} ${esc(unit.title)}</div>
       <div class="dots">${unit.lessons.map(l => `<i class="${st.lessons[l.id]?.count ? 'done' : ''} ${l.id === nextId ? 'now' : ''}" title="${esc(l.title)}"></i>`).join('')}</div>
     </div>` : ''}
+    </div>
+    <div class="home-go">
     <div class="stack-btn">
       ${!nextId ? '<div class="note">이 레벨의 레슨이 아직 준비 중이에요.</div>' : remain > 0
         ? `<button class="big" data-act="go">레슨 시작</button>`
@@ -48,6 +51,7 @@ Tok.ui.home = function (app) {
     ${sugg ? '<div class="note">레벨 이야기가 있어요. 어른에게 보여 주세요.</div>' : ''}
     ${Tok.inKakao ? '<button class="mid" data-act="safari">사파리로 열기</button>' : ''}
     ${off ? `<div class="note">${esc(off)}</div>` : (Tok.audio.hasRecognition && !st.profile.micOk ? '<button class="mid soft" data-act="mic">' + D.ic('🎤') + ' 마이크 준비하기</button><div class="note" data-el="note"></div>' : '')}
+    </div>
   </div>
   <button class="adult-link" data-act="adult">어른</button>`;
 
@@ -70,10 +74,10 @@ function closet(app) {
   el.innerHTML = `<div class="sheet-in closet">
     <p>${esc(D.nm(ch.name))}의 옷장</p>
     <div class="closet-grid">
-      <button class="cl ${!ch.wearing ? 'on' : ''}" data-o="">${Tok.ui.character({ stage, mood: 'idle' })}<span>안 입기</span></button>
+      <button class="cl ${!ch.wearing ? 'on' : ''}" data-o="">${Tok.ui.character({ stage })}<span>안 입기</span></button>
       ${cfg.character.outfits.map(o => have.has(o.id)
-        ? `<button class="cl ${ch.wearing === o.id ? 'on' : ''}" data-o="${esc(o.id)}">${Tok.ui.character({ stage, outfit: o.id, mood: 'idle' })}<span>${esc(o.name)}</span></button>`
-        : `<div class="cl locked">${Tok.ui.character({ stage, outfit: o.id, mood: 'idle' })}<span>${D.ic('🔒')} ${o.unlock.days}일 연속이면 받아요</span></div>`).join('')}
+        ? `<button class="cl ${ch.wearing === o.id ? 'on' : ''}" data-o="${esc(o.id)}">${Tok.ui.character({ stage, outfit: o.id })}<span>${esc(o.name)}</span></button>`
+        : `<div class="cl locked">${Tok.ui.character({ stage, outfit: o.id })}<span>${D.ic('🔒')} ${o.unlock.days}일 연속이면 받아요</span></div>`).join('')}
     </div>
     <button class="mid" data-act="close">닫기</button></div>`;
   app.appendChild(el);

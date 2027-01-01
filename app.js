@@ -43,6 +43,11 @@ Tok.go = async function (screen, params = {}) {
     try { await Tok.ui.onboarding(app); } finally { busy = false; }
     return Tok.go('home');
   }
+  if (!st.character.cat && screen === 'home') {
+    if (busy) return; busy = true;
+    try { await Tok.ui.chooseCatAgain(app); } finally { busy = false; }
+    return Tok.go('home');
+  }
   if (screen === 'home') return Tok.ui.home(app);
   if (screen === 'adult') return Tok.ui.lock(app);
   if (screen === 'adultOpen') return Tok.ui.adult(app);

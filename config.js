@@ -2,22 +2,26 @@
 // 네이티브 앱으로 옮길 때 이 파일은 그대로 설정 JSON이 됩니다.
 window.Tok = window.Tok || {};
 Tok.config = {
-  version: '20',
+  version: '21',
 
-  // 캐릭터: 아기 여우
+  // 캐릭터: 고양이 3마리 중 첫 실행 때 한 마리를 고름
   character: {
-    kind: 'fox',                    // ui/character.js 안의 그리기 함수 이름
+    cats: [                         // id는 그림 파일 이름의 앞부분(img/cats/)
+      { id: 'cheese', name: '치즈' },
+      { id: 'white', name: '하얀' },
+      { id: 'calico', name: '삼색' }
+    ],
     nameSuggestions: ['콩이', '단풍', '보리', '호두'],
     nameMaxLength: 8,
-    // 첫 실행 인사 때는 잠든 모습, 이름을 지으면 깨어나 「아기」가 됩니다. 그다음 먹이 누적 개수로 자랍니다. [어린이, 다 큰]
+    // 「아기」로 시작해 먹이 누적 개수로 자랍니다. [어린이, 어른]
     growAt: [5, 15],
-    stageNames: ['잠든 아기', '아기', '어린이', '어른'],
-    // 옷: 시작할 때 1벌, 연속 출석 목표를 채우면 1벌씩
+    stageNames: ['아기', '아기', '어린이', '어른'],
+    // 옷: 시작할 때 1벌, 연속 출석 목표를 채우면 1벌씩. id는 저장된 기록에 쓰이니 바꾸지 말 것, file은 그림 파일 이름의 끝부분
     outfits: [
-      { id: 'ribbon', name: '빨간 리본', unlock: { type: 'start' } },
-      { id: 'cap', name: '꽃 모자', unlock: { type: 'streak', days: 3 } },
-      { id: 'scarf', name: '별무늬 망토', unlock: { type: 'streak', days: 7 } },
-      { id: 'crown', name: '왕관과 드레스', unlock: { type: 'streak', days: 14 } }
+      { id: 'ribbon', file: 'ribbon', name: '리본', unlock: { type: 'start' } },
+      { id: 'cap', file: 'flower', name: '화관', unlock: { type: 'streak', days: 3 } },
+      { id: 'scarf', file: 'cape', name: '망토', unlock: { type: 'streak', days: 7 } },
+      { id: 'crown', file: 'dress', name: '드레스와 왕관', unlock: { type: 'streak', days: 14 } }
     ]
   },
 

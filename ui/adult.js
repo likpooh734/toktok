@@ -158,7 +158,8 @@ Tok.ui.previewPlan = function (type) {
     recall: () => sh(ids).slice(0, 2).map(id => ({ type: 'say', wordId: id, recall: true })),
     order: () => of4(s => s.type === 'order'),
     gap: () => of4(s => s.type === 'gap'),
-    blocks: () => of4(s => s.type === 'build'),
+    // a·box·the 소리를 들어 볼 수 있게 정한 문장 2개 + 이번 레슨 것 하나
+    blocks: () => { const u4 = LS().units(4)[0]; if (!u4) return []; const T4 = LS().types({ unit: u4, lesson: u4.lessons[0], opts: () => [], rnd: Math.random }); return [...['st-here-is-box', 'st-cat-has-ball'].filter(id => LS().word(id)).map(id => T4.blocks(id)), ...of4(s => s.type === 'build')]; },
     l4: () => l4().steps
   }[type]();
   return { lessonId: 'preview-' + type, level: 0, steps };

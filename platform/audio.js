@@ -51,7 +51,21 @@ const soundFor = text => (Tok.content?.sounds || {})[String(text).trim().toLower
 // 그래서 들을 때만 마이크를 켜고, 소리를 낼 때는 재생용(playback)으로 돌립니다.
 // 'play-and-record'로 두면 음성 인식이 안 된다는 신고(WebKit 321436)가 있어 들을 때는 'auto'를 씁니다.
 const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1);
-function session(type) { try { const s = navigator.audioSession; if (s && s.type !== type) s.type = type; } catch {} }
+// force: 이미 같은 값이어도 한 번 바꿨다 되돌려 다시 적용(마이크를 쓰는 동안 바꾼 값은 아이패드가 무시할 때가 있음)
+function session(type, force) {
+  try {
+    const s = navigator.audioSession; if (!s) return;
+    if (force && s.type === type) s.type = type === 'playback' ? 'auto' : 'playback';
+    if (s.type !== type) s.type = type;
+  } catch {}
+}
+// 따라 말하기가 끝난 뒤 소리가 작게 남지 않게: 끝난 즉시, 그리고 마이크가 완전히 꺼질 즈음 두 번 더 재생용으로 돌림
+let micEndedAt = 0;
+function afterMic() {
+  micEndedAt = Date.now();
+  session('playback', true);
+  [700, 1600].forEach(ms => setTimeout(() => { if (!listening) session('playback', true); }, ms));
+}
 let out = null;
 function output() { // 아이패드 스피커에서 더 크게. 커진 소리가 찢어지지 않게 눌러 줌
   if (out) return out;
@@ -79,7 +93,7 @@ function revive() {
   const age = Date.now() - clock.at;
   const frozen = actx.state === 'running' && clock.at && age > 100 && age < 2000 && actx.currentTime === clock.t;
   if (!stale && !frozen && actx.state === 'running') return;
-  try { session('playback'); newContext(); actx.resume().catch(() => {}); route.remade++; } catch {}
+  try { session('playback', Date.now() - micEndedAt < 60000); newContext(); actx.resume().catch(() => {}); route.remade++; } catch {}
 }
 document.addEventListener('click', revive, true);
 document.addEventListener('visibilitychange', () => { if (document.hidden) stale = true; });
@@ -233,6 +247,7 @@ async function listen({ record = true, ms, onready } = {}) {
       if (ended) return; ended = true; clearTimeout(timer);
       const audio = rec ? await rec.stop() : null;
       closeStream(); listening = false; if (isIOS) stale = true; // 마이크를 쓴 뒤에도 다음에 누를 때 소리 장치를 새로 만듦
+      afterMic();
       // 오류에 따라 이 접속에서 말하기 끄기
       if (err === 'not-allowed' || err === 'service-not-allowed') blocked = 'mic';
       else if (err === 'network') blocked = 'network';
@@ -266,7 +281,7 @@ Tok.audio = {
   stop: () => { speakNo++; hushClip(); try { window.speechSynthesis?.cancel(); if (recPlaying) player.pause(); } catch {} },
   preload,
   preloadFirst,
-  routes: () => `파일 ${route.file}, 재생기 ${route.el}, 기기 목소리 ${route.device}, 다시 켬 ${route.remade}`,
+  routes: () => `파일 ${route.file}, 재생기 ${route.el}, 기기 목소리 ${route.device}, 다시 켬 ${route.remade}, 소리 모드 ${navigator.audioSession?.type || '없음'}`,
   play: playUrl,
   unlock,
   listen,

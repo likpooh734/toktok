@@ -126,11 +126,14 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:4px solid 
 .hear svg{width:50px;height:50px;color:light-dark(var(--sky2),#8fd3f7)}
 .hear.slow{flex:0 0 148px}
 .hear.slow svg{width:84px;height:66px;color:var(--leaf2)}
-.mic{min-height:120px;font-size:32px;background:var(--coral);color:#fff;box-shadow:0 7px 0 var(--coral2);display:flex;align-items:center;justify-content:center;gap:14px}
+.mic{min-height:120px;font-size:32px;background:var(--coral);color:#fff;box-shadow:0 7px 0 var(--coral2);display:flex;align-items:center;justify-content:center;gap:14px;
+  transform:translateZ(0);-webkit-backface-visibility:hidden;backface-visibility:hidden}   /* 늘 자기 층에 그려서, 깜빡임(pulse)이 끝날 때 아이패드 사파리가 버튼 일부를 옛 색으로 남기지 않게 */
 .mic svg{width:46px;height:46px}
-.mic.on{animation:pulse 1s ease-in-out infinite;background:#ff4f3d;opacity:1}
+/* 잠깐 못 누를 때는 투명도 대신 연한 색으로(투명도가 바뀌면 사파리가 버튼을 일부만 다시 그리는 일이 있음) */
+.mic:disabled{opacity:1;background:#f4a59c;box-shadow:0 7px 0 #d98b82}
+.mic.on,.mic.on:disabled{animation:pulse 1s ease-in-out infinite;background:#ff4f3d;box-shadow:0 7px 0 var(--coral2)}
 .next{min-height:84px;font-size:30px;background:var(--leaf);color:#fff;box-shadow:0 6px 0 var(--leaf2)}
-@keyframes pulse{50%{transform:scale(1.04)}}
+@keyframes pulse{0%,100%{transform:translateZ(0) scale(1)}50%{transform:translateZ(0) scale(1.04)}}
 
 /* 고르기 */
 .quiz{flex:1;display:grid;gap:22px;align-content:center}

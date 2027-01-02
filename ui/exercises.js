@@ -343,7 +343,8 @@ function word(host, step, ctx) {
 }
 
 // ---------- 이야기 듣기 (레벨 4) ----------
-// 장면 그림을 한 장씩 보여 주며 문장 소리를 먼저 들려줌. along이면 문장마다 따라 말할 틈을 줌(채점 없음)
+// 장면 그림을 한 장씩 보여 주며 문장 소리를 먼저 들려줌.
+// along(마지막 같이 말하기)이면 문장마다 「따라 말하기」 버튼으로 말해 보고 넘어감(정답률에는 안 넣음). 말할 수 없으면 잠깐 쉬었다 넘어감
 function story(host, step, ctx) {
   return new Promise(resolve => {
     const ws = step.wordIds.map(id => ctx.word(id));
@@ -352,9 +353,12 @@ function story(host, step, ctx) {
       <button class="story-pic" data-act="again" aria-label="다시 듣기"><span data-el="pic"></span></button>
       <div class="story-txt"><div class="en" data-el="en"></div><div class="ko" data-el="ko"></div></div>
       <div class="dots">${ws.map((_, i) => `<button class="dot" data-i="${i}" aria-label="${i + 1}번째 장면"></button>`).join('')}</div>
-      <div class="ctrl">${hearRow()}<button class="next" data-act="next" disabled>다음</button></div></div>`;
+      <div class="ctrl">${hearRow()}${step.along ? `<button class="mic hide" data-act="mic">${icons.mic}<span>따라 말하기</span></button><button class="linkish hide" data-act="skip">${esc(PH().storySkip)}</button>` : ''}<button class="next" data-act="next" disabled>다음</button></div></div>`;
     const root = $(host, '.story'), sayEl = $(root, '[data-el=say]'), nx = $(root, '[data-act=next]');
-    let cur = -1, auto = true;
+    const mic = $(root, '[data-act=mic]'), skip = $(root, '[data-act=skip]');
+    const canSay = () => !!step.along && !ctx.skipSpeak && A().speechOn();
+    let cur = -1, auto = true, tries = 0, waiter = null;
+    const done1 = () => { const f = waiter; waiter = null; skip?.classList.add('hide'); f && f(); };
     const alive = () => root.isConnected;
     const show = i => {
       cur = i; const w = ws[i];
@@ -363,16 +367,44 @@ function story(host, step, ctx) {
       $(root, '[data-el=ko]').textContent = w.ko;
       $$(root, '.dot').forEach((d, k) => { d.classList.toggle('on', k === i); d.classList.toggle('seen', k < i || !auto); });
       wireHear(root, w.en);
+      tries = 0;
     };
+    // 따라 말하기: 맞게 말하거나 여러 번 해 보면 다음 문장으로
+    if (mic) mic.onclick = async () => {
+      const w = ws[cur]; if (!w) return;
+      tries++; A().stop();
+      const lab = mic.querySelector('span');
+      mic.disabled = true; mic.classList.add('on'); lab.textContent = '잠깐만…';
+      $$(root, '.hear').forEach(b => b.disabled = true);
+      sayEl.textContent = PH().sayIt(w.en);
+      const res = await A().listen({ record: false, ms: ctx.setting('speech.listenMs'), onready: () => { lab.textContent = '듣고 있어요…'; } });
+      mic.classList.remove('on'); lab.textContent = '따라 말하기'; mic.disabled = false;
+      $$(root, '.hear').forEach(b => b.disabled = false);
+      if (!alive()) return;
+      const ok = Tok.engine.lesson.isMatch(w, res.heard);
+      ctx.log({ word: w.en, attempt: tries, ...res, ok });
+      if (!A().speechOn()) { sayEl.textContent = A().offReason(); mic.classList.add('hide'); done1(); return; }
+      if (ok) { sayEl.textContent = D.vary(PH().praiseSay, 'along'); await wait(900); done1(); }
+      else if (tries < ctx.setting('speech.maxTries')) { sayEl.textContent = '한 번 더 말해 볼까?'; await A().en(w.en); }
+      else { sayEl.textContent = PH().moveOn; await wait(900); done1(); }
+    };
+    if (skip) skip.onclick = () => { A().stop(); done1(); };
     // 그만하기 확인 창이 떠 있는 동안에는 다음 장면으로 넘어가지 않음
     const held = async () => { while (alive() && document.querySelector('.sheet')) await wait(300); };
     const playAll = async () => {
       for (let i = 0; i < ws.length && alive(); i++) {
         await held(); if (!alive()) return;
         show(i);
+        if (mic) mic.disabled = true;   // 문장 소리가 나는 동안은 못 누름
         await A().en(ws[i].en);
+        if (mic) mic.disabled = false;
         if (!alive()) return;
-        if (step.along) {
+        if (step.along && canSay()) {
+          sayEl.textContent = PH().storyYourTurn;
+          mic.classList.remove('hide'); skip.classList.remove('hide');
+          await new Promise(r => { waiter = r; });
+          if (alive()) sayEl.textContent = PH().storyAlongPrompt;
+        } else if (step.along) {
           sayEl.textContent = PH().storyYourTurn;
           await wait(Math.max(1800, ws[i].en.length * 110));
           if (alive()) sayEl.textContent = PH().storyAlongPrompt;
@@ -380,7 +412,7 @@ function story(host, step, ctx) {
       }
       if (!alive()) return;
       auto = false; show(cur);
-      sayEl.textContent = PH().storyEnd;
+      sayEl.textContent = step.along && canSay() ? PH().storyEndAlong : PH().storyEnd;
       nx.disabled = false; nx.classList.add('ready');
     };
     $(root, '[data-act=again]').onclick = () => { if (!auto && cur >= 0) A().en(ws[cur].en); };

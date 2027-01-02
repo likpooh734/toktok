@@ -64,7 +64,7 @@ Tok.ui.adult = function (app) {
     <p>지금 레벨 <b>${st.profile.level}</b>${st.profile.placementLevel ? ` · 처음 레벨 찾기 결과 레벨 ${st.profile.placementLevel}` : ''} · 이 레벨 레슨 ${allLessons.filter(l => st.lessons[l.id]?.count).length}/${allLessons.length}개 끝냄</p>
     ${sg?.status === 'open' ? `<div class="sugg"><p>${sg.kind === 'up' ? `최근 정답률이 높아요. 레벨 ${sg.to}로 올려볼까요?` : `최근 많이 어려워해요. 레벨 ${sg.to}로 내려볼까요?`}${sg.ready ? '' : ` (레벨 ${sg.to} 내용은 아직 준비 중이에요)`}</p>
       <div class="row"><button data-act="apply" ${sg.ready ? '' : 'disabled'}>${sg.kind === 'up' ? '올리기' : '내리기'}</button><button class="ghost" data-act="keep">그대로 두기</button></div></div>` : '<p class="muted">레벨 제안 없음</p>'}
-    <label>직접 바꾸기 <select data-set="level">${[1, 2, 3].map(l => `<option value="${l}" ${st.profile.level === l ? 'selected' : ''} ${l > max ? 'disabled' : ''}>레벨 ${l}${l > max ? ' (준비 중)' : ''}</option>`).join('')}</select></label>
+    <label>직접 바꾸기 <select data-set="level">${Array.from({ length: Math.max(3, max) }, (_, i) => i + 1).map(l => `<option value="${l}" ${st.profile.level === l ? 'selected' : ''} ${l > max ? 'disabled' : ''}>레벨 ${l}${l > max ? ' (준비 중)' : ''}</option>`).join('')}</select></label>
 
     <h3>설정</h3>
     <label>하루 학습 시간 <select data-set="daily.limitMinutes">${[5, 10, 15, 20].map(v => opt(v, S('daily.limitMinutes'), v + '분')).join('')}</select></label>

@@ -16,10 +16,11 @@ Tok.content.files = [
   'level3/unit2-like.js',
   'level3/unit3-feel.js',
   'level3/unit4-see.js',
-  'level3/unit5-can.js'
+  'level3/unit5-can.js',
+  'level4/unit1-story.js'
 ];
 
-Tok.content.levelTitles = { 1: '레벨 1 · 쉬운 단어', 2: '레벨 2 · 단어와 글자 소리', 3: '레벨 3 · 생활 문장' };
+Tok.content.levelTitles = { 1: '레벨 1 · 쉬운 단어', 2: '레벨 2 · 단어와 글자 소리', 3: '레벨 3 · 생활 문장', 4: '레벨 4 · 짧은 이야기' };
 
 // ---------- 아래는 고치지 않아도 됩니다 ----------
 Tok.content.levels = {};

@@ -62,7 +62,7 @@ const L = {
     const R = shuffle(lesson.review.slice(), rnd).sort((x, y) => rank(x) - rank(y));   // 복습 단어도 급한 것 먼저
     // 단원 종류(kind)마다 낼 수 있는 문제들. 새로 할 때마다 종류·순서·단어를 섞음
     const T = L.types({ unit, lesson, opts, rnd });
-    const KINDS = { phonics: ['letter', 'letter', 'pick', 'word', 'mean', 'ox'], read: ['read', 'spell', 'spell', 'word', 'mean', 'ox', 'pick'], sentence: ['build', 'build', 'fill', 'pick', 'read', 'mean', 'ox'] };
+    const KINDS = { phonics: ['letter', 'letter', 'pick', 'word', 'mean', 'ox'], read: ['read', 'spell', 'spell', 'word', 'mean', 'ox', 'pick'], sentence: ['build', 'build', 'fill', 'pick', 'read', 'mean', 'ox'], story: ['pick', 'pick', 'ox'] };   // story: 글을 못 읽어도 되는 문제만
     const kindsFor = u => KINDS[u.kind] || ['pick', 'pick', 'word', 'mean', 'ox', 'read', 'letter'];
     const here = { T, kinds: kindsFor(unit) };
     // 다른 단원의 단어는 그 단원의 문제 종류와 보기로 냄
@@ -86,21 +86,27 @@ const L = {
       used[c.k] = (used[c.k] || 0) + 1; prev = kindOf(c.k);
       return c.make(id);
     };
-    const news = shuffle(N.slice(), rnd);
+    const story = unit.kind === 'story';   // 이야기: 문장 순서를 지키고, 처음에 이야기 듣기·끝에 같이 말하기
+    const news = story ? N.slice() : shuffle(N.slice(), rnd);
     const olds = R.filter(id => !N.includes(id));
     while (news.length < 4 && olds.length) news.push(olds.shift());
     const [a, b, c, d] = news;
     const match = { type: 'match', wordIds: shuffle([a, b, c, d], rnd), letters: unit.kind === 'phonics' };
     // 말한 단어를 바로 묻지 않고 한 단어 건너서 물음
     const steps = [say(a), say(b), ask(a), say(c), ask(b), say(d), ask(c)];
-    const tail = [match, ask(d)];
-    if (lesson.trace) tail.push({ type: 'trace', letter: lesson.trace });
-    if (rnd() < .5) tail.reverse();
-    steps.push(...tail);
+    if (story) {
+      steps.unshift({ type: 'story', wordIds: N.slice() });
+      steps.push(ask(d));
+    } else {
+      const tail = [match, ask(d)];
+      if (lesson.trace) tail.push({ type: 'trace', letter: lesson.trace });
+      if (rnd() < .5) tail.reverse();
+      steps.push(...tail);
+    }
     // 복습: 다시 낼 단어 → 앞 레슨 단어 → 이번 단어 순서로 채움
     const again = due.filter(d => !news.includes(d.id)).slice(0, Tok.config.review.perLesson);
     const back = [...new Set([...again.map(d => d.id), ...olds, ...shuffle(news.slice(), rnd)])];
-    const slots = again.length > 1 || olds.length > 1 ? 3 : 2;
+    const slots = story ? 2 : again.length > 1 || olds.length > 1 ? 3 : 2;
     prev = steps.at(-1).type;
     back.slice(0, slots).forEach((id, i) => {
       const d = again.find(x => x.id === id);
@@ -108,6 +114,7 @@ const L = {
       if (prev !== 'say' && (d ? d.say : i === 1 && slots === 3)) { steps.push({ ...say(id), again: !!d }); prev = 'say'; }
       else steps.push(ask(id));
     });
+    if (story) steps.push({ type: 'story', wordIds: N.slice(), along: true });
     return { again: again.map(d => d.id), lessonId, level, unitId: unit.id, title: lesson.title, unitTitle: unit.title, steps };
   },
 
@@ -164,7 +171,7 @@ const L = {
     return t.replace(/\d+/g, d => W[+d] ? ' ' + W[+d] + ' ' : ' ');
   },
   isMatch(word, heard) {
-    const target = word.en.toLowerCase().replace(/\s+/g, '');   // 'ice cream'처럼 띄어 쓴 말도 붙여서 비교
+    const target = word.en.toLowerCase().replace(/[^a-z']/g, '');   // 'ice cream'처럼 띄어 쓴 말은 붙이고, 문장 부호는 빼고 비교
     const tol = target.length <= 4 ? 1 : target.length <= 10 ? 2 : Math.floor(target.length * .3);   // 문장은 더 너그럽게
     const okList = (word.accept || [target]).map(s => s.toLowerCase().replace(/\s+/g, ''));
     for (const h of heard) {

@@ -329,6 +329,54 @@ function word(host, step, ctx) {
   });
 }
 
+// ---------- 이야기 듣기 (레벨 4) ----------
+// 장면 그림을 한 장씩 보여 주며 문장 소리를 먼저 들려줌. along이면 문장마다 따라 말할 틈을 줌(채점 없음)
+function story(host, step, ctx) {
+  return new Promise(resolve => {
+    const ws = step.wordIds.map(id => ctx.word(id));
+    host.innerHTML = `<div class="story">
+      <div class="q"><span data-el="say">${esc(step.along ? PH().storyAlongPrompt : PH().storyPrompt)}</span></div>
+      <button class="story-pic" data-act="again" aria-label="다시 듣기"><span data-el="pic"></span></button>
+      <div class="story-txt"><div class="en" data-el="en"></div><div class="ko" data-el="ko"></div></div>
+      <div class="dots">${ws.map((_, i) => `<button class="dot" data-i="${i}" aria-label="${i + 1}번째 장면"></button>`).join('')}</div>
+      <div class="ctrl">${hearRow()}<button class="next" data-act="next" disabled>다음</button></div></div>`;
+    const root = $(host, '.story'), sayEl = $(root, '[data-el=say]'), nx = $(root, '[data-act=next]');
+    let cur = -1, auto = true;
+    const alive = () => root.isConnected;
+    const show = i => {
+      cur = i; const w = ws[i];
+      $(root, '[data-el=pic]').innerHTML = D.pic(w);
+      $(root, '[data-el=en]').textContent = w.en;
+      $(root, '[data-el=ko]').textContent = w.ko;
+      $$(root, '.dot').forEach((d, k) => { d.classList.toggle('on', k === i); d.classList.toggle('seen', k < i || !auto); });
+      wireHear(root, w.en);
+    };
+    // 그만하기 확인 창이 떠 있는 동안에는 다음 장면으로 넘어가지 않음
+    const held = async () => { while (alive() && document.querySelector('.sheet')) await wait(300); };
+    const playAll = async () => {
+      for (let i = 0; i < ws.length && alive(); i++) {
+        await held(); if (!alive()) return;
+        show(i);
+        await A().en(ws[i].en);
+        if (!alive()) return;
+        if (step.along) {
+          sayEl.textContent = PH().storyYourTurn;
+          await wait(Math.max(1800, ws[i].en.length * 110));
+          if (alive()) sayEl.textContent = PH().storyAlongPrompt;
+        } else await wait(700);
+      }
+      if (!alive()) return;
+      auto = false; show(cur);
+      sayEl.textContent = PH().storyEnd;
+      nx.disabled = false; nx.classList.add('ready');
+    };
+    $(root, '[data-act=again]').onclick = () => { if (!auto && cur >= 0) A().en(ws[cur].en); };
+    $$(root, '.dot').forEach(d => d.onclick = () => { if (auto) return; show(+d.dataset.i); A().en(ws[cur].en); });
+    nx.onclick = () => { A().stop(); resolve({ ok: true, scorable: false, listenOnly: true }); };
+    playAll();
+  });
+}
+
 // ---------- 그림과 소리가 맞으면 O, 다르면 X ----------
 function ox(host, step, ctx) {
   return new Promise(resolve => {
@@ -357,5 +405,5 @@ function ox(host, step, ctx) {
   });
 }
 
-Tok.ui.exercises = { say, pick, match, trace, build, letter, read, fill, word, ox };
+Tok.ui.exercises = { say, pick, match, trace, build, letter, read, fill, word, ox, story };
 }

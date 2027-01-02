@@ -72,5 +72,9 @@ Tok.content.artUrl = (pic, id) => {
 // 레슨을 열 때 그 레슨에 나올 그림만 미리 받기
 Tok.content.preloadArt = steps => {
   const ids = new Set((JSON.stringify(steps).match(/"[\w-]+"/g) || []).map(s => s.slice(1, -1)));
-  ids.forEach(id => { if (Tok.content.artById[id]) new Image().src = Tok.content.artUrl('', id); });
+  ids.forEach(id => {
+    if (Tok.content.artById[id]) { new Image().src = Tok.content.artUrl('', id); return; }
+    const w = Tok.engine?.lesson?.word(id);   // 이야기 장면 그림처럼 파일을 직접 적은 그림
+    if (w?.img) new Image().src = w.img + (w.img.includes('?') ? '' : '?v=' + Tok.config.version);
+  });
 };

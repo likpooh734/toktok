@@ -96,8 +96,9 @@ function revive() {
   try { session('playback', Date.now() - micEndedAt < 60000); newContext(); actx.resume().catch(() => {}); route.remade++; } catch {}
 }
 document.addEventListener('click', revive, true);
-document.addEventListener('visibilitychange', () => { if (document.hidden) stale = true; });
-addEventListener('pageshow', e => { if (e.persisted) stale = true; });
+// 앱을 다시 열 때도 소리 모드가 마이크용으로 남아 있을 수 있어, 보이는 즉시 재생용으로 다시 적용
+document.addEventListener('visibilitychange', () => { if (document.hidden) stale = true; else if (!listening) session('playback', true); });
+addEventListener('pageshow', e => { if (e.persisted) stale = true; if (!listening) session('playback', true); });
 const within = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('늦음')), ms))]);
 const clipData = {}, clipBuf = {};
 const load = path => clipData[path] ||= fetch('audio/' + path + '?a=' + cfg().soundsVersion).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).catch(() => { delete clipData[path]; return null; });

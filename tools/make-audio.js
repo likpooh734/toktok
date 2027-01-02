@@ -13,6 +13,9 @@ const want = {}, orig = {};
 const add = (text, file) => { orig[text.toLowerCase()] ??= text; want[text.toLowerCase()] ??= file + '.mp3'; };
 add('Good job!', 'good'); add('Great!', 'great');
 units.forEach(u => { u.words.forEach(w => add(w.en, slug(w.en))); u.lessons.forEach(l => l.trace && add(l.trace, 'letter-' + l.trace.toLowerCase())); });
+// 레벨 4 낱말 블록: 문장 속 낱말 하나하나(look.mp3 …). 관사 a는 알파벳 소리와 따로 a-word.mp3(목록 글자 "a.")
+const toks = en => en.replace(/[^A-Za-z' ]+/g, ' ').trim().split(/\s+/).filter(Boolean).map(t => t.toLowerCase());
+units.filter(u => u.kind === 'story').forEach(u => u.words.forEach(w => toks(w.en).forEach(t => t === 'a' ? add('a.', 'a-word') : add(t, slug(t)))));
 C.placement.forEach(p => { const t = p.sentence || p.word || p.answer.en; add(t, slug(t)); });
 [...P.praiseEn, ...P.softEn, ...Object.values(P.doneEn), ...[3, 7, 14].map(n => n + ' days in a row!')].forEach(t => add(t, 'say-' + slug(t)));
 Object.entries(C.koClips).forEach(([t, f]) => add(t, f));

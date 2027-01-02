@@ -84,7 +84,7 @@ Tok.ui.adult = function (app) {
     <div class="row"><label>캐릭터 이름 <input data-el="name" maxlength="${cfg.character.nameMaxLength}" value="${esc(st.character.name)}"></label><button class="ghost" data-act="rename">바꾸기</button></div>
 
     <h3>문제 유형 미리보기 <small class="muted">(기록·먹이 없음)</small></h3>
-    <div class="row">${[['say', '따라 말하기'], ['pick', '그림 고르기'], ['match', '짝 맞추기'], ['word', '단어 고르기'], ['ox', 'O X'], ['trace', '따라 쓰기'], ['build', '문장 만들기(레벨 3)'], ['letter', '첫 글자(레벨 2)']].map(([t, n]) => `<button class="ghost" data-prev="${t}">${n}</button>`).join('')}</div>
+    <div class="row">${[['say', '따라 말하기'], ['pick', '그림 고르기'], ['match', '짝 맞추기'], ['word', '단어 고르기'], ['ox', 'O X'], ['trace', '따라 쓰기'], ['build', '문장 만들기(레벨 3)'], ['letter', '첫 글자(레벨 2)'], ['smatch', '소리 짝 맞추기'], ['recall', '그림 보고 말하기'], ['order', '그림 순서(레벨 4)'], ['gap', '빠진 장면(레벨 4)'], ['blocks', '낱말 블록(레벨 4)'], ['l4', '레벨 4 레슨 한 번']].map(([t, n]) => `<button class="ghost" data-prev="${t}">${n}</button>`).join('')}</div>
 
     <h3>음성 인식 기록 <small class="muted">말하기 ${says.length}번 · 정답 처리 ${pct(says.filter(l => l.ok).length, says.length)} · 첫 시도 정답 ${pct(says.filter(l => l.ok && l.attempt === 1).length, says.filter(l => l.attempt === 1).length)}</small></h3>
     <div class="scroll short"><table><thead><tr><th>시간</th><th>단어</th><th>회</th><th>들린 말</th><th>판정</th><th>오류</th></tr></thead><tbody>
@@ -141,7 +141,10 @@ Tok.ui.adult = function (app) {
 Tok.ui.previewPlan = function (type) {
   const u = LS().units(1)[0]; const ids = u.words.map(w => w.id);
   const sh = a => LS().shuffle(a.slice());
-  const pickStep = () => { const [a, ...r] = sh(ids); return { type: 'pick', wordId: a, opts: sh([a, ...r.slice(0, 2)]) }; };
+  const pickStep = () => { const [a, ...r] = sh(ids); return { type: 'pick', wordId: a, opts: sh([a, ...r.slice(0, 3)]) }; };
+  // 레벨 4 문제는 레벨 4 두 번째 레슨을 만들어서 그 종류만 꺼냄
+  const l4 = () => { const u4 = LS().units(4)[0]; return u4 ? LS().build(u4.lessons[Math.min(1, u4.lessons.length - 1)].id) : { steps: [] }; };
+  const of4 = f => l4().steps.filter(f);
   const steps = {
     say: () => sh(ids).slice(0, 2).map(id => ({ type: 'say', wordId: id })),
     pick: () => [pickStep(), pickStep()],
@@ -150,7 +153,13 @@ Tok.ui.previewPlan = function (type) {
     match: () => [{ type: 'match', wordIds: sh(ids).slice(0, 4) }],
     trace: () => [{ type: 'trace', letter: 'C' }, { type: 'trace', letter: 'A' }],
     build: () => Tok.content.buildSamples.map(s => ({ type: 'build', sample: s })),
-    letter: () => Tok.content.placement.filter(p => p.type === 'letter').map(p => ({ ...p, type: 'letter' }))
+    letter: () => Tok.content.placement.filter(p => p.type === 'letter').map(p => ({ ...p, type: 'letter' })),
+    smatch: () => [{ type: 'match', wordIds: sh(ids).slice(0, 4), sound: true }],
+    recall: () => sh(ids).slice(0, 2).map(id => ({ type: 'say', wordId: id, recall: true })),
+    order: () => of4(s => s.type === 'order'),
+    gap: () => of4(s => s.type === 'gap'),
+    blocks: () => of4(s => s.type === 'build'),
+    l4: () => l4().steps
   }[type]();
   return { lessonId: 'preview-' + type, level: 0, steps };
 };

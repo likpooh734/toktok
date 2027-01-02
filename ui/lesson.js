@@ -13,7 +13,9 @@ Tok.ui.runLesson = async function (app, plan, opts = {}) {
   const startedWithTime = P().remainingSeconds(state, cfg) > 0;
   const runAt = Date.now();
   Tok.content.preloadArt(plan.steps);
-  Tok.audio.preloadFirst(plan.steps.flatMap(s => [s.wordId, ...(s.wordIds || [])]).filter(Boolean).map(id => (opts.words?.[id] || Tok.engine.lesson.word(id))?.en || ''));
+  Tok.audio.preloadFirst([
+    ...plan.steps.flatMap(s => [s.wordId, ...(s.wordIds || [])]).filter(Boolean).map(id => (opts.words?.[id] || Tok.engine.lesson.word(id))?.en || ''),
+    ...plan.steps.flatMap(s => s.sample?.sound ? [...s.sample.tokens, ...(s.sample.extra || [])].map(Tok.engine.lesson.tokenSound) : [])]);
   let lastTouch = Date.now();
   const touch = () => { lastTouch = Date.now(); };
   app.addEventListener('pointerdown', touch, true);
@@ -27,9 +29,17 @@ Tok.ui.runLesson = async function (app, plan, opts = {}) {
   }, 1000);
 
   app.innerHTML = `<div class="lesson">
-      <div class="top"><button class="x" data-act="quit" aria-label="그만하기">×</button><div class="bar"><i></i></div><div class="combo-badge hide"></div></div>
+      <div class="top"><button class="x" data-act="quit" aria-label="그만하기">×</button><div class="bar"><i></i></div><div class="step-tag hide"></div><div class="combo-badge hide"></div></div>
       <div class="ex" data-el="ex"></div></div>`;
-  const bar = $(app, '.bar'), fill = $(app, '.bar i'), badge = $(app, '.combo-badge'), ex = $(app, '[data-el=ex]');
+  const bar = $(app, '.bar'), fill = $(app, '.bar i'), badge = $(app, '.combo-badge'), tag = $(app, '.step-tag'), ex = $(app, '[data-el=ex]');
+  // 레슨 끝 「다시 도전!」: 처음에 틀린 문제를 다시 냄(정답률에는 안 넣음). 이야기는 마지막 같이 말하기 앞에
+  const RETRY = ['pick', 'ox', 'word', 'read', 'letter', 'fill', 'build', 'gap', 'order'];
+  const redo = []; let redoIn = false;
+  const againStep = st => ({ ...st, retry: true, challenge: false, ...(st.opts ? { opts: Tok.engine.lesson.shuffle(st.opts.slice()) } : {}) });
+  const setTag = st => {
+    const t = st.retry ? PH().retryTag : st.challenge ? PH().challengeTag : '';
+    tag.textContent = t; tag.classList.toggle('hide', !t); tag.classList.toggle('dare', !!st.challenge);
+  };
   const setBar = () => {
     fill.style.width = Math.round(run.i / plan.steps.length * 100) + '%';
     const hot = run.combo >= cfg.praise.comboAt;
@@ -54,21 +64,30 @@ Tok.ui.runLesson = async function (app, plan, opts = {}) {
   };
 
   try {
-    for (; run.i < plan.steps.length && !run.quit; run.i++) {
+    for (; ; run.i++) {
+      if (!redoIn && redo.length && (run.i >= plan.steps.length || plan.steps[run.i].along)) {
+        plan.steps.splice(run.i, 0, ...redo.slice(0, cfg.review.retryMax ?? 3).map(againStep)); redoIn = true;
+      }
+      if (run.i >= plan.steps.length || run.quit) break;
       setBar();
       const step = plan.steps[run.i];
+      setTag(step);
       const fn = Tok.ui.exercises[step.type];
       const res = await Promise.race([fn(ex, step, ctx), quitted]);
       if (!res || run.quit) break;
       if (step.type === 'say' && res.said) { run.sayTry++; if (res.ok) run.sayOk++; if (!opts.preview) P().wordStat(state, step.wordId, 'say', res.ok, runAt); }
-      if (res.scorable) { run.total++; if (res.ok && res.firstTry) run.correct++; }
+      if (res.scorable && !step.retry) { run.total++; if (res.ok && res.firstTry) run.correct++; }
+      if (res.scorable && !step.retry && !(res.ok && res.firstTry) && RETRY.includes(step.type)) redo.push(step);
       if (res.listenOnly || res.skipped) continue;
       if (res.ok && (res.firstTry || step.type === 'say')) run.combo++; else run.combo = 0;
       run.bestCombo = Math.max(run.bestCombo, run.combo);
       setBar();
       if (res.ok) {
-        const list = step.type === 'say' ? PH().praiseSay : PH().praise;
-        await Promise.race([D.band(app, { kind: 'good', title: D.vary(list, 'praise'), sub: run.combo >= cfg.praise.comboAt ? PH().combo(run.combo) : '' }), quitted]);
+        const list = res.recall && !res.hinted ? PH().praiseRecall : step.challenge && res.firstTry ? PH().praiseDare : step.type === 'say' ? PH().praiseSay : PH().praise;
+        const hot = run.combo >= cfg.praise.comboAt, ch = state.character;
+        // 연속 정답이면 고양이가 띠에 나와 폴짝
+        const art = hot ? Tok.ui.character({ stage: P().stage(ch.food, cfg), outfit: ch.wearing, anim: 'jump' }) : '';
+        await Promise.race([D.band(app, { kind: 'good', title: D.vary(list, 'praise'), sub: hot ? PH().combo(run.combo, ch.name) : '', art }), quitted]);
       } else {
         await Promise.race([D.band(app, { kind: 'soft', title: PH().moveOn }), quitted]);
       }

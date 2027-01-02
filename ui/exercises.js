@@ -27,17 +27,21 @@ function say(host, step, ctx) {
   return new Promise(resolve => {
     const w = ctx.word(step.wordId);
     const speak = () => !ctx.skipSpeak && A().speechOn();
+    // recall: 소리 없이 그림만 보고 먼저 말하기. 말할 수 없으면 보통 따라 말하기로
+    let recall = !!step.recall && speak(), hinted = false, shown = false;
+    const reveal = () => { if (!recall || shown) return; shown = true; $(host, '.stage')?.classList.remove('recall'); };
     const draw = () => {
       const canSay = speak();
-      host.innerHTML = `<div class="stage">
-        <div class="pic">${step.isNew ? '<span class="new-tag">✨ 새 단어</span>' : step.again ? '<span class="new-tag again">다시 만났네!</span>' : ''}<div><div class="emo ${!Tok.content.artUrl(w.pic, w.id) && [...(w.pic || '')].length > 3 ? 'many' : ''}">${D.pic(w)}</div>${w.letter ? `<div class="ph"><b>${esc(w.letter)}${esc(w.letter.toLowerCase())}</b>「${esc(w.sound)}」 소리${w.end ? '(끝)' : ''}</div>` : ''}<div class="en ${w.en.length > 11 ? 'long' : ''}">${esc(w.en)}</div><div class="ko">${esc(w.ko)}</div></div></div>
+      host.innerHTML = `<div class="stage${recall ? ' recall' : ''}">
+        <div class="pic">${recall ? '<span class="new-tag think">🤔 기억나?</span>' : step.isNew ? '<span class="new-tag">✨ 새 단어</span>' : step.again ? '<span class="new-tag again">다시 만났네!</span>' : ''}<div><div class="emo ${!Tok.content.artUrl(w.pic, w.id) && [...(w.pic || '')].length > 3 ? 'many' : ''}">${D.pic(w)}</div>${w.letter ? `<div class="ph"><b>${esc(w.letter)}${esc(w.letter.toLowerCase())}</b>「${esc(w.sound)}」 소리${w.end ? '(끝)' : ''}</div>` : ''}<div class="en ${w.en.length > 11 ? 'long' : ''}">${esc(w.en)}</div><div class="ko">${esc(w.ko)}</div></div></div>
         <div class="ctrl">
-          <div class="say" data-el="say">${canSay ? PH().sayPrompt : PH().listenPrompt}</div>
-          ${hearRow()}
+          <div class="say" data-el="say">${recall ? PH().recallPrompt : canSay ? PH().sayPrompt : PH().listenPrompt}</div>
+          ${recall ? `<div class="hear-row"><button class="hear hint" data-act="hear">${icons.speaker}<span>힌트 듣기</span></button></div>` : hearRow()}
           ${canSay ? `<button class="mic" data-act="mic">${icons.mic}<span>따라 말하기</span></button>
             <button class="linkish" data-act="cant">${esc(PH().cantSpeak)}</button>` : `<button class="next" data-act="next">다음</button>`}
         </div></div>`;
       wireHear(host, w.en);
+      if (recall) $(host, '[data-act=hear]').addEventListener('click', () => { hinted = true; reveal(); });
       const sayEl = $(host, '[data-el=say]');
       if (!canSay) {
         $(host, '[data-act=next]').onclick = () => resolve({ ok: true, scorable: false, listenOnly: true });
@@ -65,7 +69,8 @@ function say(host, step, ctx) {
           $(host, '.ctrl').appendChild(nx); return;
         }
         if (ctx.setting('speech.record') && !A().recConflict && !res.err) await A().prepareRecorder();
-        if (ok) { resolve({ ok: true, firstTry: attempt === 1, scorable: false, said: true }); return; }
+        if (ok) { reveal(); resolve({ ok: true, firstTry: attempt === 1, scorable: false, said: true, recall: !!step.recall && recall, hinted }); return; }
+        reveal();
         sayEl.textContent = PH().heardYou;
         if (res.audio) { await wait(250); await A().play(res.audio); }
         await wait(300);
@@ -75,7 +80,7 @@ function say(host, step, ctx) {
       };
     };
     draw();
-    A().en(w.en);
+    if (!recall) A().en(w.en);
   });
 }
 
@@ -85,7 +90,7 @@ function pick(host, step, ctx) {
     const w = ctx.word(step.wordId);
     host.innerHTML = `<div class="quiz">
       <div class="q"><span data-el="say">${PH().pickPrompt}</span>${hearRow()}</div>
-      <div class="opts">${step.opts.map(id => { const o = ctx.word(id); return `<button class="opt" data-id="${esc(id)}" aria-label="${esc(o.ko || o.en)}">${D.pic(o)}</button>`; }).join('')}</div></div>`;
+      <div class="opts n${step.opts.length}">${step.opts.map(id => { const o = ctx.word(id); return `<button class="opt" data-id="${esc(id)}" aria-label="${esc(o.ko || o.en)}">${D.pic(o)}</button>`; }).join('')}</div></div>`;
     wireHear(host, w.en);
     A().en(w.en);
     let tries = 0, solved = false;
@@ -109,11 +114,15 @@ function match(host, step, ctx) {
   return new Promise(resolve => {
     const ids = step.wordIds.slice(0, 4);
     const left = Tok.engine.lesson.shuffle(ids.slice()), right = Tok.engine.lesson.shuffle(ids.slice());
+    const snd = !!step.sound && !step.letters;
+    const rightTile = (id, n) => snd
+      ? `<button class="tile snd-tile c${n}" data-side="R" data-id="${esc(id)}" aria-label="소리 ${n + 1}">${icons.speaker}<b>${n + 1}</b></button>`
+      : `<button class="tile word-tile ${!step.letters && ids.some(x => ctx.word(x).en.length > 11) ? 'long' : ''}" data-side="R" data-id="${esc(id)}">${esc(step.letters ? ctx.word(id).letter + ctx.word(id).letter.toLowerCase() : ctx.word(id).en)}</button>`;
     host.innerHTML = `<div class="quiz">
-      <div class="q"><span data-el="say">${step.letters ? PH().matchLetterPrompt : PH().matchPrompt}</span></div>
-      <div class="pairs">
+      <div class="q"><span data-el="say">${step.letters ? PH().matchLetterPrompt : snd ? PH().matchSoundPrompt : PH().matchPrompt}</span></div>
+      <div class="pairs${snd ? ' snd' : ''}${ids.some(x => ctx.word(x).scene) ? ' scenes' : ''}">
         <div class="col">${left.map(id => `<button class="tile pic-tile" data-side="L" data-id="${esc(id)}" aria-label="${esc(ctx.word(id).ko)}">${D.pic(ctx.word(id))}</button>`).join('')}</div>
-        <div class="col">${right.map(id => `<button class="tile word-tile ${!step.letters && ids.some(x => ctx.word(x).en.length > 11) ? 'long' : ''}" data-side="R" data-id="${esc(id)}">${esc(step.letters ? ctx.word(id).letter + ctx.word(id).letter.toLowerCase() : ctx.word(id).en)}</button>`).join('')}</div>
+        <div class="col">${right.map(rightTile).join('')}</div>
       </div></div>`;
     let sel = { L: null, R: null }, done = 0, mistakes = 0, said = Promise.resolve();
     $$(host, '.tile').forEach(t => t.onclick = () => {
@@ -222,13 +231,14 @@ function trace(host, step, ctx) {
 function build(host, step, ctx) {
   return new Promise(resolve => {
     const s = step.sample;
-    const bank = Tok.engine.lesson.shuffle([...s.tokens, ...(s.extra || [])].map((t, i) => ({ t, i })));
-    host.innerHTML = `<div class="quiz">
-      <div class="q"><span data-el="say">${s.spell ? PH().spellPrompt : PH().buildPrompt}</span>${hearRow()}</div>
+    const LS = Tok.engine.lesson;
+    const bank = LS.shuffle([...s.tokens, ...(s.extra || [])].map((t, i) => ({ t, i })));
+    host.innerHTML = `<div class="quiz${s.sound ? ' blocks' : ''}">
+      <div class="q"><span data-el="say">${s.sound ? PH().blocksPrompt : s.spell ? PH().spellPrompt : PH().buildPrompt}</span>${hearRow()}</div>
       ${s.pic || s.img ? `<div class="mini-pic">${D.pic(s)}</div>` : ''}
-      <div class="ko-hint">${esc(s.ko || '')}</div>
+      ${s.sound ? '' : `<div class="ko-hint">${esc(s.ko || '')}</div>`}
       <div class="slots ${s.spell ? 'spell' : ''}" data-el="ans"></div>
-      <div class="bank" data-el="bank">${bank.map(b => `<button class="block" data-i="${b.i}">${esc(b.t)}</button>`).join('')}</div>
+      <div class="bank" data-el="bank">${bank.map(b => `<button class="block${s.sound ? ' snd' : ''}" data-i="${b.i}" data-t="${esc(b.t)}">${s.sound ? icons.speaker : ''}<span>${esc(b.t)}</span></button>`).join('')}</div>
       <button class="next" data-act="check" disabled>확인</button></div>`;
     wireHear(host, s.sentence);
     A().en(s.sentence);
@@ -236,12 +246,15 @@ function build(host, step, ctx) {
     let tries = 0;
     const update = () => { chk.disabled = !ans.children.length; };
     $$(host, '.block').forEach(b => b.onclick = () => {
-      (b.parentElement === bankEl ? ans : bankEl).appendChild(b); update();
+      const toAns = b.parentElement === bankEl;
+      if (s.sound && toAns) A().en(LS.tokenSound(b.dataset.t));   // 블록을 누르면 그 낱말 소리
+      (toAns ? ans : bankEl).appendChild(b); update();
     });
+    const norm = a => a.join(' ').toLowerCase();
     chk.onclick = () => {
       tries++;
-      const got = [...ans.children].map(b => b.textContent).join(' ');
-      if (got === s.tokens.join(' ')) { if (step.wordId) ctx.stat(step.wordId, 'pick', tries === 1); chk.disabled = true; $$(host, '.block').forEach(b => b.disabled = true); ans.classList.add('good'); A().en(s.sentence).then(() => resolve({ ok: true, firstTry: tries === 1, scorable: true })); }
+      const got = [...ans.children].map(b => b.dataset.t);
+      if (norm(got) === norm(s.tokens)) { if (step.wordId) ctx.stat(step.wordId, 'pick', tries === 1); chk.disabled = true; $$(host, '.block').forEach(b => b.disabled = true); ans.classList.add('good'); A().en(s.sentence).then(() => resolve({ ok: true, firstTry: tries === 1, scorable: true })); }
       else if (step.oneShot) { chk.disabled = true; resolve({ ok: false, firstTry: false, scorable: true }); }
       else { ans.classList.add('miss'); setTimeout(() => ans.classList.remove('miss'), 450); $(host, '[data-el=say]').textContent = D.vary(PH().tryAgain, 'try'); A().en(s.sentence); }
     };
@@ -272,7 +285,7 @@ function read(host, step, ctx) {
     const w = ctx.word(step.wordId);
     host.innerHTML = `<div class="quiz">
       <div class="q"><span data-el="say">${PH().readPrompt}</span><div class="read-word ${w.en.length > 8 ? 'long' : ''}">${esc(w.en)}</div>${hearRow()}</div>
-      <div class="opts">${step.opts.map(id => { const o = ctx.word(id); return `<button class="opt" data-id="${esc(id)}" aria-label="${esc(o.ko || o.en)}">${D.pic(o)}</button>`; }).join('')}</div></div>`;
+      <div class="opts n${step.opts.length}">${step.opts.map(id => { const o = ctx.word(id); return `<button class="opt" data-id="${esc(id)}" aria-label="${esc(o.ko || o.en)}">${D.pic(o)}</button>`; }).join('')}</div></div>`;
     wireHear(host, w.en);
     let tries = 0, solved = false;
     $$(host, '.opt').forEach(b => b.onclick = () => {
@@ -377,6 +390,99 @@ function story(host, step, ctx) {
   });
 }
 
+// ---------- 그림 순서 맞추기 (레벨 4) ----------
+// 섞인 장면 그림 4장을 들은 이야기 순서대로 1~4 칸에 놓기. 그림을 누르면 그 문장 소리가 남
+function order(host, step, ctx) {
+  return new Promise(resolve => {
+    const ws = step.wordIds.map(id => ctx.word(id));
+    const bank = Tok.engine.lesson.shuffle(ws.map((w, i) => ({ w, i })));
+    host.innerHTML = `<div class="quiz order">
+      <div class="q"><span data-el="say">${PH().orderPrompt}</span><div class="hear-row"><button class="hear" data-act="hear">${icons.speaker}<span>이야기 다시 듣기</span></button></div></div>
+      <div class="ord-slots">${ws.map((_, i) => `<div class="ord-slot" data-s="${i}"><b>${i + 1}</b></div>`).join('')}</div>
+      <div class="ord-bank" data-el="bank">${bank.map(b => `<button class="ord-card" data-i="${b.i}" aria-label="${esc(b.w.ko)}">${D.pic(b.w)}</button>`).join('')}</div></div>`;
+    const root = $(host, '.order'), sayEl = $(root, '[data-el=say]'), bankEl = $(root, '[data-el=bank]'), slots = $$(root, '.ord-slot');
+    let n = 0, tries = 0, busy = false;
+    const alive = () => root.isConnected;
+    const playStory = async () => {
+      const my = ++n;
+      for (let i = 0; i < ws.length; i++) {
+        if (my !== n || !alive()) break;
+        slots.forEach((x, k) => x.classList.toggle('now', k === i));
+        await A().en(ws[i].en); await wait(250);
+      }
+      if (my === n) slots.forEach(x => x.classList.remove('now'));
+    };
+    $(root, '[data-act=hear]').onclick = playStory;
+    const check = async () => {
+      busy = true; tries++;
+      const wrong = slots.filter((sl, i) => $(sl, '.ord-card')?.dataset.i !== String(i));
+      if (!wrong.length) {
+        root.classList.add('solved'); n++;
+        slots.forEach(sl => sl.classList.add('good'));
+        await playStory();
+        resolve({ ok: true, firstTry: tries === 1, scorable: true }); return;
+      }
+      // 맞게 놓은 그림은 그대로 두고, 틀린 그림만 돌려보냄
+      slots.filter(sl => !wrong.includes(sl)).forEach(sl => sl.classList.add('fixed'));
+      wrong.forEach(sl => sl.classList.add('miss'));
+      sayEl.textContent = D.vary(PH().tryAgain, 'try');
+      await wait(650);
+      wrong.forEach(sl => { sl.classList.remove('miss'); const c = $(sl, '.ord-card'); if (c) bankEl.appendChild(c); });
+      busy = false;
+    };
+    $$(root, '.ord-card').forEach(c => c.onclick = () => {
+      if (busy) return;
+      const slot = c.closest('.ord-slot');
+      if (slot) { if (slot.classList.contains('fixed')) return; bankEl.appendChild(c); return; }
+      n++; A().en(ws[+c.dataset.i].en);
+      const empty = slots.find(sl => !$(sl, '.ord-card'));
+      if (!empty) return;
+      empty.appendChild(c);
+      if (slots.every(sl => $(sl, '.ord-card'))) setTimeout(check, 400);
+    });
+    playStory();
+  });
+}
+
+// ---------- 빠진 장면 찾기 (레벨 4) ----------
+// 이야기 4칸 중 한 칸이 「?」. 이야기를 듣고 그 칸에 맞는 그림을 3장 중에서 고름
+function gap(host, step, ctx) {
+  return new Promise(resolve => {
+    const ws = step.wordIds.map(id => ctx.word(id)), k = step.missing, w = ws[k];
+    host.innerHTML = `<div class="quiz gap">
+      <div class="q"><span data-el="say">${PH().gapPrompt}</span>${hearRow()}</div>
+      <div class="gap-row">${ws.map((x, i) => `<button class="gap-cell${i === k ? ' q' : ''}" data-i="${i}" aria-label="${i + 1}번째 장면">${i === k ? '<b>?</b>' : D.pic(x)}</button>`).join('')}</div>
+      <div class="opts n${step.opts.length}">${step.opts.map(id => { const o = ctx.word(id); return `<button class="opt" data-id="${esc(id)}" aria-label="${esc(o.ko || o.en)}">${D.pic(o)}</button>`; }).join('')}</div></div>`;
+    const root = $(host, '.gap'), cells = $$(root, '.gap-cell');
+    wireHear(root, w.en);
+    let n = 0;
+    const alive = () => root.isConnected;
+    const playStory = async () => {
+      const my = ++n;
+      for (let i = 0; i < ws.length; i++) {
+        if (my !== n || !alive()) break;
+        cells.forEach((x, j) => x.classList.toggle('now', j === i));
+        await A().en(ws[i].en); await wait(250);
+      }
+      if (my === n) cells.forEach(x => x.classList.remove('now'));
+    };
+    cells.forEach(c => c.onclick = () => { n++; cells.forEach(x => x.classList.toggle('now', x === c)); A().en(ws[+c.dataset.i].en); });
+    $$(root, '.hear').forEach(b => b.addEventListener('click', () => { n++; cells.forEach((x, j) => x.classList.toggle('now', j === k)); }));
+    let tries = 0, solved = false;
+    $$(root, '.opt').forEach(b => b.onclick = () => {
+      if (solved || b.classList.contains('miss')) return; tries++; n++;
+      if (b.dataset.id === w.id) {
+        solved = true; b.classList.add('good');
+        $$(root, '.opt').forEach(x => x !== b && x.classList.add('dim'));
+        const q = cells[k]; q.classList.remove('q'); q.innerHTML = D.pic(w);
+        ctx.stat(w.id, 'pick', tries === 1);
+        A().en(w.en).then(() => resolve({ ok: true, firstTry: tries === 1, scorable: true }));
+      } else { b.classList.add('miss'); $(root, '[data-el=say]').textContent = D.vary(PH().tryAgain, 'try'); cells.forEach((x, j) => x.classList.toggle('now', j === k)); A().en(w.en); }
+    });
+    playStory();
+  });
+}
+
 // ---------- 그림과 소리가 맞으면 O, 다르면 X ----------
 function ox(host, step, ctx) {
   return new Promise(resolve => {
@@ -405,5 +511,5 @@ function ox(host, step, ctx) {
   });
 }
 
-Tok.ui.exercises = { say, pick, match, trace, build, letter, read, fill, word, ox, story };
+Tok.ui.exercises = { say, pick, match, trace, build, letter, read, fill, word, ox, story, order, gap };
 }

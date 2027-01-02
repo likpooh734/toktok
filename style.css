@@ -352,3 +352,55 @@ body:has(.home)::before{background:linear-gradient(light-dark(transparent,rgb(12
   .story .q{grid-area:q}.story-pic{grid-area:pic}.story-txt{grid-area:txt}.dots{grid-area:dots}.story .ctrl{grid-area:ctrl}
   .story-pic .wimg.scene{width:min(52vw,60vh);height:min(52vw,60vh)}
 }
+
+/* 새 문제 형식(버전 26) */
+/* 위쪽 「도전!」「다시 도전!」 표시 */
+.step-tag{font-size:22px;border-radius:999px;padding:4px 14px;background:var(--leaf);color:#fff;white-space:nowrap}
+.step-tag.dare{background:#7b6cf6}
+/* 콤보 때 칭찬 띠에 나오는 고양이 */
+.band-art .char{width:96px;font-size:60px}
+/* 그림 4장 고르기 */
+.opts.n4{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.opts.n4 .opt{font-size:clamp(56px,10vw,120px);border-radius:26px}
+@media (orientation:portrait){.opts.n4{grid-template-columns:repeat(2,minmax(0,1fr));width:min(100%,620px);justify-self:center}}
+.opt .wimg.scene{width:1.5em;height:1.5em;max-width:94%}
+/* 그림 보고 먼저 말하기: 힌트를 듣기 전엔 글자를 가림 */
+.stage.recall .pic .en,.stage.recall .pic .ko{visibility:hidden}
+.new-tag.think{background:#f3a712}
+.hear.hint{max-width:460px}
+/* 소리 카드 짝 맞추기 */
+.snd-tile{display:flex;align-items:center;justify-content:center;gap:12px;font-size:40px;color:#fff;border-width:4px}
+.snd-tile svg{width:46px;height:46px}
+.snd-tile.c0{background:#4fa3f7;box-shadow:0 6px 0 #2f7fcf}.snd-tile.c1{background:#ff8a5b;box-shadow:0 6px 0 #d2643a}
+.snd-tile.c2{background:#9b7cf6;box-shadow:0 6px 0 #7458d1}.snd-tile.c3{background:#3cc4b0;box-shadow:0 6px 0 #279a8a}
+.snd-tile.sel{border-color:var(--sun)}
+.snd-tile.done{background:var(--leaf);box-shadow:0 6px 0 var(--leaf2)}
+.pairs.scenes .pic-tile{font-size:70px;padding:6px}
+.pairs.scenes .pic-tile .wimg.scene{width:1.5em;height:1.5em}
+/* 낱말 블록 */
+.block.snd{display:inline-flex;align-items:center;gap:8px}
+.block.snd svg{width:26px;height:26px;color:light-dark(var(--sky2),#8fd3f7);flex:none}
+.quiz.blocks .mini-pic .wimg.scene{width:min(34vw,26vh);height:min(34vw,26vh);border-radius:20px}
+/* 그림 순서 맞추기 */
+.ord-slots,.ord-bank{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;width:min(100%,900px);justify-self:center}
+.ord-bank{min-height:min(20vw,19vh)}
+.ord-slot{position:relative;aspect-ratio:1;border-radius:24px;border:4px dashed var(--on);background:var(--glass);display:grid;place-items:center;transition:background .2s}
+.ord-slot>b{position:absolute;left:8px;top:2px;font-size:30px;font-weight:400;color:var(--on);z-index:1;text-shadow:0 0 6px var(--card)}
+.ord-slot.now{border-color:var(--sun);border-style:solid}
+.ord-slot.good,.ord-slot.fixed{border-color:var(--leaf);border-style:solid}
+.ord-slot.miss{border-color:var(--coral);border-style:solid;animation:wob .4s}
+.ord-card{aspect-ratio:1;width:100%;padding:6px;border-radius:22px;background:var(--card);box-shadow:0 6px 0 var(--sky2);line-height:0}
+.ord-slot .ord-card{box-shadow:none}
+.ord-card .wimg{width:100%;height:100%;border-radius:16px}
+/* 빠진 장면 찾기 */
+.gap-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;width:min(100%,680px);justify-self:center}
+.gap-cell{aspect-ratio:1;padding:5px;border-radius:20px;background:var(--card);box-shadow:0 5px 0 var(--sky2);line-height:0;border:4px solid transparent}
+.gap-cell .wimg{width:100%;height:100%;border-radius:14px}
+.gap-cell.q{background:var(--glass);border:4px dashed var(--on);box-shadow:none}
+.gap-cell.q b{font-size:64px;line-height:1;font-weight:400;color:var(--on)}
+.gap-cell.now{border-color:var(--sun);border-style:solid}
+@media (orientation:landscape) and (max-height:900px){
+  .ord-slots,.ord-bank{width:min(100%,calc(4 * 19vh + 42px))}
+  .gap-row{width:min(100%,calc(4 * 15vh + 36px))}
+  .opts.n4 .opt{min-height:190px;font-size:96px}
+}

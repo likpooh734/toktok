@@ -20,11 +20,11 @@ const turtleSvg = '<svg viewBox="0 0 32 24" fill="currentColor"><ellipse cx="15"
 const micSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
 
 // 아래 띠: kind = 'good' | 'soft'. 「계속」을 누르면 끝남.
-function band(host, { kind = 'good', title, sub = '', voice = true, button = '계속' }) {
+function band(host, { kind = 'good', title, sub = '', voice = true, button = '계속', art = '' }) {
   return new Promise(res => {
     const el = document.createElement('div');
     el.className = `band band-${kind}`;
-    el.innerHTML = `<div class="band-in"><div class="band-txt"><b>${esc(title)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}</div><button class="band-go">${esc(button)}</button></div>`;
+    el.innerHTML = `<div class="band-in">${art ? `<div class="band-art">${art}</div>` : ''}<div class="band-txt"><b>${esc(title)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}</div><button class="band-go">${esc(button)}</button></div>`;
     host.appendChild(el);
     requestAnimationFrame(() => el.classList.add('show'));
     if (voice) cheer(kind === 'good' ? 'good' : 'soft', title);

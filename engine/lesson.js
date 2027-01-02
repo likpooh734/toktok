@@ -55,7 +55,7 @@ const L = {
     // 그림 고르기 보기 후보: 이번 단원에서 지금까지 나온 단어
     const learned = Array.from(new Set(unit.lessons.slice(0, idx + 1).flatMap(l => [...l.new, ...l.review])));
     const pool = learned.length >= 3 ? learned : unit.words.map(w => w.id);
-    const opts = ans => shuffle([ans, ...shuffle(pool.filter(id => id !== ans), rnd).slice(0, 2)], rnd);
+    const opts = (ans, n = 3) => shuffle([ans, ...shuffle(pool.filter(id => id !== ans), rnd).slice(0, n - 1)], rnd);   // 그림 고르기는 4장(n=4), 글자 보기는 3개
     const say = id => ({ type: 'say', wordId: id, isNew: lesson.new.includes(id) });
     const N = lesson.new, due = state ? L.due(state) : [];
     const rank = id => { const i = due.findIndex(d => d.id === id); return i < 0 ? 1e9 : i; };
@@ -71,7 +71,7 @@ const L = {
       const f = L.findLesson(L.lessonsOf(id)[0]), u = f.unit;
       const seen = Array.from(new Set(u.lessons.slice(0, u.lessons.indexOf(f.lesson) + 1).flatMap(l => [...l.new, ...l.review])));
       const from = seen.length >= 3 ? seen : u.words.map(w => w.id);
-      const o = ans => shuffle([ans, ...shuffle(from.filter(x => x !== ans), rnd).slice(0, 2)], rnd);
+      const o = (ans, n = 3) => shuffle([ans, ...shuffle(from.filter(x => x !== ans), rnd).slice(0, n - 1)], rnd);
       return { T: L.types({ unit: u, lesson: f.lesson, opts: o, rnd }), kinds: kindsFor(u) };
     };
     // 이 단어로 낼 수 있는 문제 중, 바로 앞 문제와 다르고 이번 레슨에 가장 적게 나온 종류를 고름
@@ -91,13 +91,18 @@ const L = {
     const olds = R.filter(id => !N.includes(id));
     while (news.length < 4 && olds.length) news.push(olds.shift());
     const [a, b, c, d] = news;
-    const match = { type: 'match', wordIds: shuffle([a, b, c, d], rnd), letters: unit.kind === 'phonics' };
+    // 짝 맞추기: 레벨 2 글자(phonics)·읽기(read)는 글자로, 나머지는 🔊 소리 카드와 그림으로(글을 못 읽어도 됨)
+    const match = { type: 'match', wordIds: shuffle([a, b, c, d], rnd), letters: unit.kind === 'phonics', sound: !['phonics', 'read'].includes(unit.kind) };
     // 말한 단어를 바로 묻지 않고 한 단어 건너서 물음
-    const steps = [say(a), say(b), ask(a), say(c), ask(b), say(d), ask(c)];
+    const steps = [say(a), say(b), ask(a), say(c), ask(b), say(d)];
     if (story) {
+      // 이야기: 듣기 → 따라 말하기·고르기 → 소리 짝 → 그림 순서 → 낱말 블록
       steps.unshift({ type: 'story', wordIds: N.slice() });
-      steps.push(ask(d));
+      steps.push({ ...match, wordIds: shuffle(N.slice(), rnd) }, { type: 'order', wordIds: N.slice() });
+      const canBlock = N.filter(id => T.ok('blocks', id));
+      if (canBlock.length) steps.push(T.blocks(pick1(canBlock, rnd)));
     } else {
+      steps.push(ask(c));
       const tail = [match, ask(d)];
       if (lesson.trace) tail.push({ type: 'trace', letter: lesson.trace });
       if (rnd() < .5) tail.reverse();
@@ -106,14 +111,29 @@ const L = {
     // 복습: 다시 낼 단어 → 앞 레슨 단어 → 이번 단어 순서로 채움
     const again = due.filter(d => !news.includes(d.id)).slice(0, Tok.config.review.perLesson);
     const back = [...new Set([...again.map(d => d.id), ...olds, ...shuffle(news.slice(), rnd)])];
-    const slots = story ? 2 : again.length > 1 || olds.length > 1 ? 3 : 2;
     prev = steps.at(-1).type;
-    back.slice(0, slots).forEach((id, i) => {
-      const d = again.find(x => x.id === id);
-      // 말하기를 어려워한 단어는 말하기로, 나머지는 고르기로. 말하기가 잇달아 나오지 않게
-      if (prev !== 'say' && (d ? d.say : i === 1 && slots === 3)) { steps.push({ ...say(id), again: !!d }); prev = 'say'; }
-      else steps.push(ask(id));
-    });
+    if (story) {
+      // 앞에서 본 문장은 그림만 보고 먼저 말하기 → 빠진 장면 찾기 → 그림 고르기
+      const old = back.find(id => !N.includes(id));
+      if (old) steps.push({ ...say(old), recall: true, again: !!again.find(x => x.id === old) });
+      const k = Math.floor(rnd() * 4), others = shuffle(unit.words.map(w => w.id).filter(id => !N.includes(id)), rnd).slice(0, 2);
+      steps.push({ type: 'gap', wordIds: N.slice(), missing: k, opts: shuffle([N[k], ...others], rnd) });
+      prev = 'gap';
+      steps.push(ask(back.find(id => id !== old && id !== N[k]) || a));
+    } else {
+      const slots = again.length > 1 || olds.length > 1 ? 3 : 2;
+      back.slice(0, slots).forEach((id, i) => {
+        const d = again.find(x => x.id === id);
+        // 말하기를 어려워한 단어는 듣고 따라 말하기로, 앞에서 배운 단어는 그림만 보고 먼저 말하기로, 나머지는 고르기로. 말하기가 잇달아 나오지 않게
+        if (prev !== 'say' && (d ? d.say : i === 1 && slots === 3)) {
+          steps.push({ ...say(id), again: !!d, recall: !d && !news.includes(id) && !unit.kind }); prev = 'say';
+        } else steps.push(ask(id));
+      });
+    }
+    // 도전!: 점수에 들어가는 마지막 2문제에 표시(그림 고르기는 4장)
+    const SCORED = ['pick', 'ox', 'word', 'read', 'letter', 'fill', 'build', 'gap', 'order'];
+    let dare = 0;
+    for (let i = steps.length - 1; i >= 0 && dare < 2; i--) if (SCORED.includes(steps[i].type) && steps[i].type !== 'order') { steps[i].challenge = true; dare++; }
     if (story) steps.push({ type: 'story', wordIds: N.slice(), along: true });
     return { again: again.map(d => d.id), lessonId, level, unitId: unit.id, title: lesson.title, unitTitle: unit.title, steps };
   },
@@ -129,9 +149,10 @@ const L = {
         if (k === 'letter') return unit.kind === 'phonics' || !/^(o|e|i|u|a|wh|sh|ch|th|kn|g[ei])/.test(w.en);   // 소리와 글자가 헷갈리는 말은 빼기
         if (k === 'build') return (w.tokens || []).length > 1;
         if (k === 'fill') return !!w.blank;
+        if (k === 'blocks') { const n = L.words(w.en).length; return n >= 2 && n <= 5; }
         return true;
       },
-      pick: id => ({ type: 'pick', wordId: id, opts: opts(id) }),
+      pick: id => ({ type: 'pick', wordId: id, opts: opts(id, 4) }),
       read: id => ({ type: 'read', wordId: id, opts: opts(id) }),
       word: id => ({ type: 'word', wordId: id, opts: opts(id) }),
       mean: id => ({ type: 'word', mean: true, wordId: id, opts: opts(id) }),   // 한국어 뜻을 보고 영어 단어 고르기
@@ -148,6 +169,13 @@ const L = {
         const extra = shuffle('abdeghilmnopstu'.split('').filter(x => !tokens.includes(x)), rnd).slice(0, 1);
         return { type: 'build', wordId: id, sample: { id, sentence: w.en, ko: w.ko, pic: w.pic, img: w.img, tokens, extra, spell: true } };
       },
+      // 낱말 블록(레벨 4): 블록을 누르면 그 낱말 소리가 남. 글을 못 읽어도 소리로 순서를 맞춤
+      blocks(id) {
+        const w = W(id), tokens = L.words(w.en);
+        const have = tokens.map(t => t.toLowerCase());
+        const spare = [...new Set(unit.words.flatMap(x => L.words(x.en)).map(t => t.toLowerCase()))].filter(t => !have.includes(t) && t !== 'a');
+        return { type: 'build', wordId: id, sample: { id, sentence: w.en, ko: w.ko, pic: w.pic, img: w.img, scene: w.scene, tokens, extra: shuffle(spare, rnd).slice(0, 1), sound: true } };
+      },
       build(id) { const w = W(id); return { type: 'build', wordId: id, sample: { id, sentence: w.en, ko: w.ko, pic: w.pic, img: w.img, tokens: w.tokens, extra: w.extra } }; },
       fill(id) {
         const last = x => W(x).tokens.at(-1), group = unit.lessons.find(l => l.new.includes(id)).new;
@@ -156,6 +184,11 @@ const L = {
     };
     return T;
   },
+
+  // 문장을 낱말로 나눔(문장 부호 빼기): "Jump, cat, jump!" → Jump cat jump
+  words: en => String(en).replace(/[^A-Za-z' ]+/g, ' ').trim().split(/\s+/).filter(Boolean),
+  // 낱말 블록 소리: 관사 a는 알파벳 「에이」 소리와 따로(audio/a-word.mp3, 목록 글자 "a.")
+  tokenSound: t => t.toLowerCase() === 'a' ? 'a.' : t,
 
   // ---------- 너그러운 말하기 채점 ----------
   lev(a, b) {

@@ -2,7 +2,7 @@
 // 네이티브 앱으로 옮길 때 이 파일은 그대로 설정 JSON이 됩니다.
 window.Tok = window.Tok || {};
 Tok.config = {
-  version: '23',
+  version: '24',
 
   // 캐릭터: 고양이 3마리 중 첫 실행 때 한 마리를 고름
   character: {

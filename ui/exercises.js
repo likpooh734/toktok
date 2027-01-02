@@ -10,8 +10,16 @@ const A = () => Tok.audio;
 const hearRow = (slow = true) => `<div class="hear-row"><button class="hear" data-act="hear">${icons.speaker}<span>듣기</span></button>${slow ? `<button class="hear slow" data-act="slow" aria-label="천천히 듣기">${icons.turtle}</button>` : ''}</div>`;
 function wireHear(root, text) {
   const h = $(root, '[data-act=hear]'), s = $(root, '[data-act=slow]');
-  if (h) h.onclick = () => A().en(text);
-  if (s) s.onclick = () => A().en(text, true);
+  // 누른 버튼은 소리가 나는 동안 노랗게 표시
+  let n = 0;
+  const on = (b, slow) => async () => {
+    const my = ++n;
+    [h, s].forEach(x => x?.classList.toggle('playing', x === b));
+    await A().en(text, slow);
+    if (my === n) b.classList.remove('playing');
+  };
+  if (h) h.onclick = on(h, false);
+  if (s) s.onclick = on(s, true);
 }
 
 // ---------- 듣고 따라 말하기 ----------

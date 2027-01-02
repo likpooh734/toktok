@@ -93,7 +93,7 @@ Tok.ui.adult = function (app) {
     <div class="row"><button data-act="copy">기록 복사</button><button class="ghost" data-act="clearLog">음성 기록 지우기</button><span class="msg" data-el="msg"></span></div>
 
     <h3>기기</h3>
-    <div class="env">음성 인식: ${Tok.audio.hasRecognition ? '있음' : '없음'} · 녹음: ${window.MediaRecorder ? '있음' : '없음'} · 인터넷: ${navigator.onLine ? '연결' : '끊김'} · 영어 목소리: ${esc(Tok.audio.voices().en)} · 한국어 목소리: ${esc(Tok.audio.voices().ko)} · 홈 화면 앱: ${navigator.standalone ? '예' : '아니오'} · 앱 ${esc(cfg.version)}<br>${esc(navigator.userAgent)}</div>
+    <div class="env">음성 인식: ${Tok.audio.hasRecognition ? '있음' : '없음'} · 녹음: ${window.MediaRecorder ? '있음' : '없음'} · 인터넷: ${navigator.onLine ? '연결' : '끊김'} · 영어 목소리: ${esc(Tok.audio.voices().en)} · 한국어 목소리: ${esc(Tok.audio.voices().ko)} · 소리: ${esc(Tok.audio.routes())} · 홈 화면 앱: ${navigator.standalone ? '예' : '아니오'} · 앱 ${esc(cfg.version)}<br>${esc(navigator.userAgent)}</div>
 
     <h3>내용 확인 <small class="muted">(단원 ${LS().units(st.profile.level).length}개 · 레슨 ${allLessons.length}개 · 단어 ${LS().units(st.profile.level).reduce((a, u) => a + u.words.length, 0)}개)</small></h3>
     ${Tok.content.problems.length ? `<ul class="problems">${Tok.content.problems.map(p => `<li>${esc(p)}</li>`).join('')}</ul>` : '<p class="muted">내용 파일에 문제 없음</p>'}

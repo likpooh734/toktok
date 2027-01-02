@@ -2,7 +2,7 @@
 // 네이티브 앱으로 옮길 때 이 파일은 그대로 설정 JSON이 됩니다.
 window.Tok = window.Tok || {};
 Tok.config = {
-  version: '22',
+  version: '23',
 
   // 캐릭터: 고양이 3마리 중 첫 실행 때 한 마리를 고름
   character: {
@@ -64,6 +64,7 @@ Tok.config = {
     record: true,                   // 못 알아들으면 아이 목소리 다시 들려주기
     rate: 0.9, slowRate: 0.62,       // 아이용으로 조금 천천히. 너무 느리면 오히려 기계음처럼 들림
     pitch: 1.08,
+    soundsVersion: '1',             // audio/의 소리 파일을 바꿀 때만 올림(앱 버전과 따로라 업데이트 때 다시 받지 않음)
     iosGain: 2                      // 아이패드·아이폰에서 소리 파일을 몇 배로 키울지
   }
 };

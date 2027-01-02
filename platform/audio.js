@@ -63,9 +63,38 @@ function output() { // 아이패드 스피커에서 더 크게. 커진 소리가
   return out = g;
 }
 let actx = null, clipSrc = null, speakNo = 0;
+// 아이패드는 앱을 내려 두었다 다시 열거나 마이크를 쓴 뒤 소리 장치가 멈춘 채 남을 때가 있음(켜짐으로 표시되기도 함).
+// 그래서 화면을 누를 때마다 살아 있는지 보고, 멈췄으면 그 자리에서 새로 만듦(새로 만드는 일은 누른 순간에만 됨)
+let madeAt = 0, stale = false, listening = false, clock = { t: 0, at: 0 };
+const route = { file: 0, el: 0, device: 0, remade: 0 };   // 소리를 어떤 길로 냈는지(어른 화면의 기기 정보)
+function newContext() {
+  const old = actx;
+  actx = new (window.AudioContext || window.webkitAudioContext)(); out = null; clipSrc = null;
+  madeAt = Date.now(); stale = false; clock = { t: 0, at: 0 };
+  try { old?.close().catch(() => {}); } catch {}
+}
+setInterval(() => { if (actx) clock = { t: actx.currentTime, at: Date.now() }; }, 500);
+function revive() {
+  if (!actx || listening || Date.now() - madeAt < 1000) return;
+  const age = Date.now() - clock.at;
+  const frozen = actx.state === 'running' && clock.at && age > 100 && age < 2000 && actx.currentTime === clock.t;
+  if (!stale && !frozen && actx.state === 'running') return;
+  try { session('playback'); newContext(); actx.resume().catch(() => {}); route.remade++; } catch {}
+}
+document.addEventListener('click', revive, true);
+document.addEventListener('visibilitychange', () => { if (document.hidden) stale = true; });
+addEventListener('pageshow', e => { if (e.persisted) stale = true; });
+const within = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('늦음')), ms))]);
 const clipData = {}, clipBuf = {};
-const load = path => clipData[path] ||= fetch('audio/' + path + '?v=' + Tok.config.version).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).catch(() => { delete clipData[path]; return null; });
-function preload() { Object.values(Tok.content?.sounds || {}).forEach(f => load(f)); } // 처음에 받아 두면 인터넷이 끊겨도 소리가 남
+const load = path => clipData[path] ||= fetch('audio/' + path + '?a=' + cfg().soundsVersion).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).catch(() => { delete clipData[path]; return null; });
+// 처음에 받아 두면 인터넷이 끊겨도 소리가 남. 한꺼번에 받으면 지금 들을 소리가 뒤로 밀려서 4개씩만
+function preload() {
+  const q = Object.values(Tok.content?.sounds || {});
+  const next = async () => { while (q.length) await load(q.shift()); };
+  for (let i = 0; i < 4; i++) next();
+}
+// 이번 레슨에 나올 소리를 먼저 받음
+function preloadFirst(texts) { new Set(texts.map(soundFor).filter(Boolean)).forEach(f => { load(f); load('slow/' + f); }); }
 function hushClip() { try { clipSrc?.stop(); } catch {} clipSrc = null; }
 async function playClip(path, no) {
   try {
@@ -73,16 +102,35 @@ async function playClip(path, no) {
     session('playback');
     if (actx.state !== 'running') await Promise.race([actx.resume(), new Promise(r => setTimeout(r, 1000))]);
     if (actx.state !== 'running') return false;
-    if (!clipBuf[path]) { const d = await load(path); if (!d) return false; clipBuf[path] = await actx.decodeAudioData(d.slice(0)); }
+    if (!clipBuf[path]) { const d = await within(load(path), 5000); if (!d) return false; clipBuf[path] = await within(actx.decodeAudioData(d.slice(0)), 2000); }
     if (no !== speakNo) return true; // 그사이 다른 소리나 마이크가 시작됨
     hushClip(); window.speechSynthesis?.cancel();
     const src = clipSrc = actx.createBufferSource(); src.buffer = clipBuf[path]; src.connect(output());
-    await new Promise(res => { src.onended = res; setTimeout(res, src.buffer.duration * 1000 + 500); src.start(); });
+    const ctx = actx, t0 = ctx.currentTime;
+    const ended = new Promise(res => { src.onended = res; setTimeout(res, src.buffer.duration * 1000 + 500); src.start(); });
+    await Promise.race([ended, new Promise(r => setTimeout(r, 400))]);
+    if (ctx.currentTime === t0 && no === speakNo) { hushClip(); return false; } // 켜져 있다는데 시계가 멈춤 = 소리가 안 남
+    route.file++;
+    await ended;
     return true;
   } catch { return false; }
 }
 
+// 위 방법이 안 되면 같은 소리 파일을 일반 재생기로 틂
+async function playFile(path, no) {
+  if (no !== speakNo) return true;
+  const d = await within(load(path), 1500).catch(() => null);
+  if (no !== speakNo) return true;
+  if (!d) return false;
+  const url = URL.createObjectURL(new Blob([d], { type: 'audio/mpeg' }));
+  const ok = await playUrl(url); URL.revokeObjectURL(url);
+  if (ok) route.el++;
+  return ok;
+}
+const playSound = async (path, no) => await playClip(path, no) || await playFile(path, no);
+
 function say(text, lang, rate) {
+  route.device++;
   if (window.speechSynthesis && window.SpeechSynthesisUtterance) {
     return new Promise(res => {
       try {
@@ -101,7 +149,7 @@ function say(text, lang, rate) {
 }
 async function sayEn(text, slow) {
   const no = ++speakNo, file = soundFor(text);
-  if (file && await playClip((slow ? 'slow/' : '') + file, no)) return;
+  if (file && await playSound((slow ? 'slow/' : '') + file, no)) return;
   if (no !== speakNo) return;
   hushClip();
   const r = Tok.engine.progress.setting(Tok.state, Tok.config, 'speech.rate') || cfg().rate;
@@ -125,7 +173,7 @@ function playUrl(url) {
 }
 // 아이패드는 손가락으로 누른 순간에만 소리를 열 수 있어서, 시작 버튼을 누를 때 조용한 소리로 미리 열어 둡니다.
 function unlock() {
-  try { actx ||= new (window.AudioContext || window.webkitAudioContext)(); actx.resume().catch(() => {}); } catch {}
+  try { if (!actx) newContext(); actx.resume().catch(() => {}); } catch {}
   try {
     const n = 800, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
     const w = (o, str) => [...str].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
@@ -165,6 +213,7 @@ function startRecorder(record) {
 // ---------- 한 번 듣기 ----------
 // 결과: { heard:[...], conf, err, audio, ms, recorded }
 async function listen({ record = true, ms, onready } = {}) {
+  listening = true;
   if (record && micGranted && !recConflict) await getStream();
   session('auto');
   return new Promise(resolve => {
@@ -183,7 +232,7 @@ async function listen({ record = true, ms, onready } = {}) {
     r.onend = async () => {
       if (ended) return; ended = true; clearTimeout(timer);
       const audio = rec ? await rec.stop() : null;
-      closeStream();
+      closeStream(); listening = false; if (isIOS) stale = true; // 마이크를 쓴 뒤에도 다음에 누를 때 소리 장치를 새로 만듦
       // 오류에 따라 이 접속에서 말하기 끄기
       if (err === 'not-allowed' || err === 'service-not-allowed') blocked = 'mic';
       else if (err === 'network') blocked = 'network';
@@ -210,12 +259,14 @@ Tok.audio = {
   en: sayEn,
   ko: async text => {
     const no = ++speakNo, file = soundFor(text);
-    if (file && await playClip(file, no)) return;
+    if (file && await playSound(file, no)) return;
     if (no !== speakNo) return;
     hushClip(); return say(text, 'ko', 1.0);
   },
   stop: () => { speakNo++; hushClip(); try { window.speechSynthesis?.cancel(); if (recPlaying) player.pause(); } catch {} },
   preload,
+  preloadFirst,
+  routes: () => `파일 ${route.file}, 재생기 ${route.el}, 기기 목소리 ${route.device}, 다시 켬 ${route.remade}`,
   play: playUrl,
   unlock,
   listen,

@@ -13,6 +13,7 @@ Tok.ui.runLesson = async function (app, plan, opts = {}) {
   const startedWithTime = P().remainingSeconds(state, cfg) > 0;
   const runAt = Date.now();
   Tok.content.preloadArt(plan.steps);
+  Tok.audio.preloadFirst(plan.steps.flatMap(s => [s.wordId, ...(s.wordIds || [])]).filter(Boolean).map(id => (opts.words?.[id] || Tok.engine.lesson.word(id))?.en || ''));
   let lastTouch = Date.now();
   const touch = () => { lastTouch = Date.now(); };
   app.addEventListener('pointerdown', touch, true);
